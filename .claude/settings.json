@@ -1,0 +1,10 @@
+{
+  "env": {
+    "AGENT_DEVICE_IOS_TEAM_ID": "8X4VD3VT43",
+    "AGENT_DEVICE_IOS_BUNDLE_ID": "com.ljnpng.agentdevice.runner"
+  },
+  "enabledMcpjsonServers": ["agent-device"],
+  "permissions": {
+    "allow": ["Bash(agent-device:*)", "mcp__agent-device"]
+  }
+}

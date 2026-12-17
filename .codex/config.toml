@@ -1,0 +1,11 @@
+[mcp_servers.agent-device]
+command = "/opt/homebrew/bin/agent-device"
+args = ["mcp"]
+
+[mcp_servers.agent-device.env]
+AGENT_DEVICE_IOS_TEAM_ID = "8X4VD3VT43"
+AGENT_DEVICE_IOS_BUNDLE_ID = "com.ljnpng.agentdevice.runner"
+
+[shell_environment_policy.set]
+AGENT_DEVICE_IOS_TEAM_ID = "8X4VD3VT43"
+AGENT_DEVICE_IOS_BUNDLE_ID = "com.ljnpng.agentdevice.runner"
