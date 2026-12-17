@@ -8,8 +8,6 @@ import { Shorts } from "../src/gen/youtube/response/shorts";
 import { Guide } from "../src/gen/youtube/response/guide";
 import { Setting } from "../src/gen/youtube/response/setting";
 import { Watch } from "../src/gen/youtube/response/watch";
-import { Config } from "../src/gen/youtube/response/config";
-import { OnesieRequest } from "../src/gen/youtube/request/init";
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
 const filler = (n: number, marker = "") => {
@@ -92,9 +90,5 @@ const out: Record<string, string> = {
   ] }))),
   watch: hex(Watch.toBinary(Object.assign(Watch.create(), { contents: [{ player: player(["ja"]), next: { content: { nextResult: { content: feedContent() } } } }] }) as any)),
   watchEmpty: hex(Watch.toBinary(Watch.create({ contents: [] }))),
-  config: hex(Config.toBinary(Config.create({ responseContext: { globalConfigGroup: { hotConfigGroup: { mediaHotConfig: { onesieHotConfig: { clientKey: new Uint8Array([9, 8, 7]), encryptKey: new Uint8Array([0, 1, 2]) } } } } } }))),
-  configNoKey: hex(Config.toBinary(Config.create({ responseContext: { globalConfigGroup: {} } }))),
-  onesieMatch: hex(OnesieRequest.toBinary(OnesieRequest.create({ encryptedInnertubeRequest: { encryptedClientKey: new Uint8Array([0, 1, 2]) } }))),
-  onesieOther: hex(OnesieRequest.toBinary(OnesieRequest.create({ encryptedInnertubeRequest: { encryptedClientKey: new Uint8Array([5]) } }))),
 };
 console.log(JSON.stringify(out));

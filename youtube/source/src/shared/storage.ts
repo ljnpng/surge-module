@@ -1,29 +1,8 @@
 import { env } from "./env";
-import type { PlatformKey } from "./config";
 
 const StorageKey = {
-  keyConfig: "YouTubeConfig",
   adCache: "YouTubeAdvertiseInfo",
 } as const;
-
-/**
- * Onesie keys captured from the config response (base64). clientKey encrypts the
- * player request; encryptKey is the server-wrapped copy sent along as encryptedClientKey.
- */
-export interface OnesieKeys {
-  clientKey: string;
-  encryptKey: string;
-}
-
-export type KeyConfig = Partial<Record<PlatformKey, OnesieKeys>>;
-
-export function loadKeyConfig(): KeyConfig {
-  return env.getJSON<KeyConfig>(StorageKey.keyConfig) ?? {};
-}
-
-export function saveKeyConfig(config: KeyConfig): void {
-  env.setJSON(config, StorageKey.keyConfig);
-}
 
 /**
  * Learned ad verdicts, so the expensive byte scan runs once per feed item shape.

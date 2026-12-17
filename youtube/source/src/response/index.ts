@@ -3,7 +3,6 @@
 import "../shared/text-encoding";
 import type { IMessageType } from "@protobuf-ts/runtime";
 import { Browse } from "../gen/youtube/response/browse";
-import { Config } from "../gen/youtube/response/config";
 import { Guide } from "../gen/youtube/response/guide";
 import { Next } from "../gen/youtube/response/next";
 import { Player } from "../gen/youtube/response/player";
@@ -12,9 +11,8 @@ import { Setting } from "../gen/youtube/response/setting";
 import { Shorts } from "../gen/youtube/response/shorts";
 import { Watch } from "../gen/youtube/response/watch";
 import { env } from "../shared/env";
-import { getParams, getPlatformKey } from "../shared/config";
-import { loadAdCache, loadKeyConfig, saveAdCache, saveKeyConfig } from "../shared/storage";
-import { handleConfig } from "./handlers/config";
+import { getParams } from "../shared/config";
+import { loadAdCache, saveAdCache } from "../shared/storage";
 import { handleFeed } from "./handlers/feed";
 import { handleGuide } from "./handlers/guide";
 import { handlePlayer } from "./handlers/player";
@@ -39,8 +37,6 @@ const ROUTES: Route[] = [
   { path: "guide", messageType: Guide, handler: handleGuide },
   { path: "get_setting", messageType: Setting, handler: handleSetting },
   { path: "get_watch", messageType: Watch, handler: handleWatch },
-  { path: "config", messageType: Config, handler: handleConfig },
-  { path: "log_event", messageType: Config, handler: handleConfig },
 ];
 
 function main(): void {
@@ -56,18 +52,14 @@ function main(): void {
   }
   if (body == null) return env.exit();
 
-  const state = { adCache: loadAdCache(), keyConfig: loadKeyConfig() };
+  const state = { adCache: loadAdCache() };
   const message = route.messageType.fromBinary(body);
   const { bodyChanged, stateChanged } = route.handler(message, {
     params: getParams(),
     state,
-    platformKey: getPlatformKey(),
   });
 
-  if (stateChanged) {
-    saveAdCache(state.adCache);
-    saveKeyConfig(state.keyConfig);
-  }
+  if (stateChanged) saveAdCache(state.adCache);
 
   if (!bodyChanged) return env.exit();
   env.done({ bodyBytes: route.messageType.toBinary(message) });

@@ -20,11 +20,3 @@ export function getParams(): ModuleParams {
     blockShorts: false,
   });
 }
-
-/** YouTube and YouTube Music get separate Onesie keys, so state is kept per app. */
-export type PlatformKey = "youtube" | "youtubeMusic";
-
-export function getPlatformKey(): PlatformKey {
-  const userAgent = env.request.headers["user-agent"] ?? env.request.headers["User-Agent"];
-  return userAgent.includes("music") ? "youtubeMusic" : "youtube";
-}
