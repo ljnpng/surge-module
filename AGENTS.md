@@ -19,4 +19,6 @@ All end-to-end testing in this repository uses `agent-device`. Do not add Appium
 - Explore a flow once with refs, then save it as an `.ad` replay script (see `agent-device help workflow`) so it can be rerun with `agent-device replay <path>`. Use selectors, not refs, in saved scripts.
 - Keep replay scripts and their notes next to the module they test, for example `youtube/e2e/`. Do not commit screenshots or recordings unless they are evidence a change needs.
 
-The physical iPhone is `Nexus` (UDID `00008150-001905C936F0401C`). It must be unlocked for runner startup. Its XCTest runner is signed with team `8X4VD3VT43` and bundle ID `com.ljnpng.agentdevice.runner`, set through `AGENT_DEVICE_IOS_TEAM_ID` and `AGENT_DEVICE_IOS_BUNDLE_ID` in `.mcp.json`, `.claude/settings.json`, and `.codex/config.toml`.
+The physical iPhone is `Nexus` (UDID `00008150-001905C936F0401C`). It must be unlocked for runner startup. Its XCTest runner is signed with team `8X4VD3VT43` and bundle ID `com.ljnpng.agentdevice.runner`, set through `AGENT_DEVICE_IOS_TEAM_ID` and `AGENT_DEVICE_IOS_BUNDLE_ID`. Shell calls get them from `~/.zshenv`; each MCP config also sets them in its server `env`.
+
+The `agent-device` MCP server is configured per agent: `.mcp.json` (Claude Code), `.codex/config.toml` (Codex), `.agents/plugins/agent-device/` (Antigravity `agy`), and `.pi/mcp.json` (pi). Keep these in sync when changing the server command or env.

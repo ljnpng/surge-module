@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agent-device": {
+      "command": "/opt/homebrew/bin/agent-device",
+      "args": ["mcp"],
+      "env": {
+        "AGENT_DEVICE_IOS_TEAM_ID": "8X4VD3VT43",
+        "AGENT_DEVICE_IOS_BUNDLE_ID": "com.ljnpng.agentdevice.runner"
+      }
+    }
+  }
+}
