@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node test/build-fixtures.mjs && node test/run.mjs",
     "dev": "npm run gen && node test/build-fixtures.mjs && node dev/server.mjs",
-    "replay": "npm run build && node test/build-fixtures.mjs && node test/replay.mjs"
+    "replay": "npm run build && node test/build-fixtures.mjs && node test/replay.mjs",
+    "release": "npm run gen && node release.mjs"
   },
   "devDependencies": {
     "@protobuf-ts/plugin": "^2.11.1",

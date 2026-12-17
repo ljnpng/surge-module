@@ -56,7 +56,10 @@ test/               Differential test against the upstream scripts, and device s
 npm install
 npm run build   # generates src/gen from proto/, bundles dist/youtube.{request,response}.js
 npm test        # builds, then compares with ../Script/Youtube on 30 scenarios
+npm run release # writes minified scripts and the installable module to ../release
 ```
+
+`../release` is committed, because the published module loads its scripts from this repository's raw GitHub URLs. Run `npm run release` and commit the result whenever the source changes. `npm run replay -- ../release` checks the minified build against the device samples.
 
 ## Real-device testing
 
