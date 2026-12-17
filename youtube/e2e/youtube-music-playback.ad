@@ -1,0 +1,10 @@
+open com.google.ios.youtubemusic --relaunch
+wait 'label="媒体库"' 20000
+press 'role="button" label="播放"'
+wait 'label="暂停"' 20000
+home
+wait 10000
+wait 10000
+open com.google.ios.youtubemusic
+wait 'label="暂停"' 10000
+close

@@ -1,0 +1,42 @@
+open com.google.ios.youtubemusic --relaunch
+wait 'id="id.ui.pivotbar.FEsearch.button"' 20000
+press 'id="id.ui.pivotbar.FEsearch.button"'
+fill 'role=text-field label="搜索"' "Coldplay Yellow"
+keyboard enter
+wait 'role=button label="Yellow, 歌曲 • Coldplay"' 15000
+press 'role=button label="Yellow, 歌曲 • Coldplay"'
+wait 'role=button label="Yellow，查看相关页面"' 20000
+wait 'role=button label="下一步"' 10000
+wait 5000
+press 'role=button label="下一步"'
+wait absent 'role=button label="Yellow，查看相关页面"' 15000
+wait 5000
+press 'role=button label="上一步"'
+wait 1000
+press 'role=button label="上一步"'
+wait 'role=button label="Yellow，查看相关页面"' 15000
+wait 1000
+press 'role=button label="随机播放"'
+wait 'role=button label="随机播放" selected=true' 5000
+wait 1000
+press 'role=button label="随机播放"'
+wait 'role=button label="随机播放" selected=false' 5000
+wait 1000
+press 'role=button label="关闭循环播放"'
+wait 'role=button label="全部重复播放"' 5000
+wait 1000
+press 'role=button label="全部重复播放"'
+wait 'role=button label="单个循环"' 5000
+wait 1000
+press 'role=button label="单个循环"'
+wait 'role=button label="关闭循环播放"' 5000
+press 'role=button label="歌词"'
+wait 'role=button label="翻译"' 10000
+press 'role=button label="关闭"'
+press 'role=button label="收起播放器"'
+wait 'role=button label="暂停"' 10000
+press 'role=button label="暂停"'
+wait 'role=button label="播放"' 5000
+press 'role=button label="播放"'
+wait 'role=button label="暂停"' 5000
+close
