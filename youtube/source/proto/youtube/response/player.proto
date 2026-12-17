@@ -1,0 +1,111 @@
+syntax = "proto3";
+
+package youtube.response.player;
+
+import "youtube/component.proto";
+
+// youtubei/v1/player: everything the app needs to start a video.
+message Player {
+  // When and which ads play (pre-roll, mid-roll).
+  repeated AdPlacement adPlacements = 7;
+  PlayabilityStatus playabilityStatus = 2;
+  PlaybackTracking playbackTracking = 9;
+  Captions captions = 10;
+  // Newer ad slot format, used alongside adPlacements.
+  repeated AdSlot adSlots = 68;
+}
+
+message AdPlacement {
+  AdPlacementRenderer adPlacementRenderer = 84813246;
+}
+
+message AdPlacementRenderer {
+  string params = 4;
+}
+
+// Premium features are plain capability flags here.
+message PlayabilityStatus {
+  PictureInPictureSupportedRenderer pictureInPictureRender = 21;
+  BackgroundSupportedRenderer backgroundPlayerRender = 11;
+}
+
+message PictureInPictureSupportedRenderer {
+  PictureInPictureAbility pictureInPictureAbility = 151635310;
+}
+
+message BackgroundSupportedRenderer {
+  BackgroundAbility backgroundAbility = 64657230;
+}
+
+message PictureInPictureAbility {
+  bool active = 1;
+  // f4/f6/f8: unnamed fields, values copied from a Premium response.
+  int32 f4 = 4;
+  int32 f6 = 6;
+  int32 f8 = 8;
+}
+
+message BackgroundAbility {
+  bool active = 1;
+}
+
+message PlaybackTracking {
+  Tracking videostatsPlaybackUrl = 1;
+  Tracking videostatsDelayplayUrl = 2;
+  Tracking videostatsWatchtimeUrl = 3;
+  Tracking ptrackingUrl = 4;
+  Tracking qoeUrl = 5;
+  Tracking atrUrl = 13;
+  Tracking videostatsEngageUrl = 15;
+  // Ad conversion ping.
+  Tracking pageadViewthroughconversion = 18;
+}
+
+message Tracking {
+  string baseUrl = 1;
+}
+
+message Captions {
+  PlayerCaptionsTrackListRenderer playerCaptionsTrackListRenderer = 51621377;
+}
+
+message PlayerCaptionsTrackListRenderer {
+  repeated CaptionTrack captionTracks = 1;
+  repeated AudioTrack audioTracks = 2;
+  repeated TranslationLanguage translationLanguages = 3;
+  optional int32 defaultAudioTrackIndex = 4;
+  optional int32 defaultCaptionTrackIndex = 6;
+}
+
+message CaptionTrack {
+  string baseUrl = 1;
+  youtube.component.Label name = 2;
+  string vssId = 3;
+  string languageCode = 4;
+  optional string kind = 5;
+  optional bool rtl = 6;
+  bool isTranslatable = 7;
+}
+
+message AudioTrack {
+  repeated int32 captionTrackIndices = 2 [packed = false];
+  optional int32 defaultCaptionTrackIndex = 3;
+  optional int32 forcedCaptionTrackIndex = 4;
+  optional int32 visibility = 5;
+  optional bool hasDefaultTrack = 6;
+  optional bool hasForcedTrack = 7;
+  optional string audioTrackId = 8;
+  // 3 = captions on.
+  optional int32 captionsInitialState = 11;
+}
+
+message TranslationLanguage {
+  string languageCode = 1;
+  youtube.component.Label languageName = 2;
+}
+
+message AdSlot {
+  message Render {}
+
+  Render render = 424701016;
+}

@@ -1,0 +1,18 @@
+{
+  "name": "youtube-enhance-source",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "protoc --ts_out src/gen --ts_opt long_type_string --proto_path proto $(find proto -name '*.proto')",
+    "build": "npm run gen && node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node test/build-fixtures.mjs && node test/run.mjs"
+  },
+  "devDependencies": {
+    "@protobuf-ts/plugin": "^2.11.1",
+    "@protobuf-ts/runtime": "^2.11.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

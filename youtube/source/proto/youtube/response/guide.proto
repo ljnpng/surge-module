@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package youtube.response.guide;
+
+message Guide {
+  repeated Item labelItems = 4;
+  repeated Item iconItems = 6;
+}
+
+message Item {
+  GuideSectionRenderer guideSectionRenderer = 117866661;
+}
+
+message GuideSectionRenderer {
+  repeated RendererItem rendererItems = 1;
+}
+
+message RendererItem {
+  guideEntryRenderer iconRender = 318370163;
+  guideEntryRenderer labelRender = 117501096;
+}
+
+message guideEntryRenderer {
+  // Tab id, e.g. FEshorts, FEuploads, SPunlimited (Premium promo).
+  string browseId = 1;
+}

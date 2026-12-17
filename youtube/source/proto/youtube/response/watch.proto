@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package youtube.response.watch;
+
+import "youtube/response/player.proto";
+import "youtube/response/next.proto";
+
+message Watch {
+  repeated Content contents = 1;
+}
+
+message Content {
+  youtube.response.player.Player player = 2;
+  youtube.response.next.Next next = 3;
+}

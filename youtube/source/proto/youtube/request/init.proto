@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package youtube.request.init;
+
+// Body of googlevideo.com/initplayback: the player request, encrypted.
+message OnesieRequest {
+  EncryptedInnertubeRequest encryptedInnertubeRequest = 3;
+}
+
+message EncryptedInnertubeRequest {
+  bytes encryptedOnesieInnertubeRequest = 2;
+  bytes encryptedClientKey = 5;
+  bytes iv = 6;
+  bytes hmac = 7;
+}
