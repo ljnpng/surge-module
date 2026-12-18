@@ -16,7 +16,7 @@ Called on every cold start. It replaces the old `bootstrap/v1/bootstrap` and `us
 
 The body is `AccountAttributesResponse` from `spotify/source/proto/spotify/nebula.proto`: repeated field 1 map entries `{1: key, 2: {2: bool | 3: int64 | 4: string}}`, 185 entries for a free account. Free values include `type=free`, `ads=true`, `on-demand=false`, `shuffle=true`, `smart-shuffle=FORCED`, `player-license=mft`, `name="Spotify Free"`.
 
-Rewriting it with the Premium set in `src/response/premium-attributes.ts` removes the Premium tab and allows playing a chosen track on album pages. It does not remove the "Limited ads" labels on Home cards or the "Advertisement" card in Search; the server sends both by the real subscription.
+Rewriting it with the Premium set in `src/response/premium-attributes.ts` removes the Premium tab and allows playing a chosen track on album pages. It also hides the "Limited ads" labels on Home playlist cards (see Ads). It does not remove the "Advertisement" card in Search, which the server sends by the real subscription.
 
 Attributes in the real list that the Premium set does not touch yet: `ab-ad-player-targeting`, `ad-formats-preroll-video`, `ad-session-persistence`, `capping-bar-threshold`, `on-demand-trial`, `on-demand-trial-in-progress`, `ab-nft-navigation-menu`, `ab-navigation-menu`, `your-plan-menu-treatment`, `premium-mini`, `speed-control`, and the `Spotify.Feature.*` entries, whose values are base64 permission lists. Keys the Premium set adds that the real list lacks: `payments-initial-campaign`, `subscription-enddate`, `product-expiry`, `unrestricted`, `loudness-levels`, `com.spotify.madprops.*`.
 
@@ -47,9 +47,16 @@ The response has `cache-control: private, max-age=600` per track. To see a modul
 
 ### Other ad surfaces
 
+### Home "Limited ads" labels
+
+No rewrite needed. The label is client-side: the text appears in no response, and `casita/v1/home` cards carry no ad field. Home cards are `spotify.home.v1.SimpleCardTrait` (`1` image, `2` title, `3` subtitle, `4` URI, `6` accessibility label, `9` release date), with the same field sets in free and Premium-attribute captures. The matches for "limited" and "sponsored" in the Home body are podcast descriptions; the only ad in it is the `home-promos` section (field 24, `native-ads-home-shelf`), which is the New Music Friday promo.
+
+With the Premium attributes applied, the cards on Home (New Music Friday row, Your top mixes) show no label on screen. The accessibility tree still lists a `SponsoredLabel.label-internal` text "Limited ads" on each Spotify playlist card, at the same position as the subtitle, so it is a hidden view. An `agent-device` snapshot therefore reports the label although the user does not see it; check a screenshot before treating it as visible.
+
+### Other ad surfaces
+
 Not solved. Facts so far:
 
-- The "Limited ads" label is not text in any response; the app renders it from a flag. The matches for "limited" and "sponsored" in `casita/v1/home` are podcast descriptions.
 - Ad-related endpoints seen with a free account: `ad-logic/prefetch`, `ad-logic/v3/config`, `ads/v3/ads?slots=...`, `sponsoredplaylist/v1/sponsored`, `capping-api`.
 - `ads/v3/ads` is a `POST` with a JSON body (slot list, targeting, client ad state) and answers JSON with `cache-control: no-store`. Slots seen: `marquee` and `preroll` (always the 22-byte empty answer `{"pod":{"<slot>":[]}}`), `embedded-playlist` (about 22 KB, the Liked Songs and playlist ad card) and `embedded-npv` (about 25 KB, requested by a free account in Now Playing; with Premium attributes it is not requested, and the Now Playing card comes from `scrollsita` instead, see above). `ad-logic/prefetch` with slot `stream` carries the audio ads.
 - The Liked Songs and playlist ad card needs no rewrite. With the Premium account attributes applied, the client never requests the `embedded-playlist` slot, so the card does not appear in Liked Songs or other playlists, also while a track plays. A free account requests it on every visit to Liked Songs. The client still requests `slots=marquee`, which the server answers empty.
