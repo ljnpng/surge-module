@@ -1,27 +1,20 @@
 # YouTube E2E
 
-Replay scripts for the physical iPhone (`Nexus`), run with `agent-device`. Surge only runs on a real device, so these do not work in the iOS Simulator.
-
-## Prerequisites
-
-1. The dev server is running: `cd youtube/source && npm run dev`.
-2. In Surge on the iPhone, the `Youtube Enhance (Dev)` module is enabled and the upstream YouTube modules are disabled.
-3. The iPhone is unlocked.
+Replay scripts for `Nexus`, run with `agent-device`. Prerequisites: `cd youtube/source && npm run dev` running, `Youtube Enhance (Dev)` enabled with the upstream YouTube modules disabled, and the iPhone unlocked.
 
 ## Scripts
 
-Run each script on its own; a replay must finish in about 60 seconds or the daemon cancels it. Close any interactive `agent-device` session first, because the replay runs in its own daemon and cannot take a device another session owns.
+Run each script on its own; the daemon cancels a replay after about 60 seconds. Close any interactive `agent-device` session first, because the replay daemon cannot take a device another session owns.
 
-`youtube-music-playback.ad` relaunches YouTube Music, resumes playback from the mini player, sends the app to the background for 20 seconds, and checks that it is still playing when reopened. This covers the Onesie fallback (`initplayback` answered empty, then `get_watch`) and background play.
-
-`youtube-music-controls.ad` searches for "Coldplay Yellow", plays the song result, and checks next track, previous track (two taps: restart, then back), shuffle on and off, the three repeat modes, the lyrics sheet, and pause and resume from the mini player.
+- `youtube-music-playback.ad` relaunches YouTube Music, resumes from the mini player, backgrounds the app for 20 seconds, and checks it is still playing. This covers the Onesie fallback (`initplayback` answered empty, then `get_watch`) and background play.
+- `youtube-music-controls.ad` searches for "Coldplay Yellow", plays the song, and checks next, previous (two taps: restart, then back), shuffle on and off, the three repeat modes, the lyrics sheet, and pause and resume from the mini player.
 
 ```sh
 agent-device replay youtube/e2e/youtube-music-playback.ad --device Nexus
 agent-device replay youtube/e2e/youtube-music-controls.ad --device Nexus
 ```
 
-The scripts check only what is visible in the UI. Check the dev server output while they run: every line should read `upstream=same`, and `get_watch` should be `modified`. To confirm ad removal in a saved sample, compare the `pagead` and `doubleclick` markers in its input `body` with those in `result.body`. They should drop to zero, except a `pagead/1p-user-list` remarketing URL that upstream keeps as well.
+The scripts check only the UI. In the dev server output every line should read `upstream=same`, and `get_watch` should be `modified`. In a saved sample, the `pagead` and `doubleclick` markers in `result.body` should drop to zero compared with the input `body`, except a `pagead/1p-user-list` remarketing URL that upstream keeps as well.
 
 ## Selector notes
 
@@ -36,4 +29,4 @@ These were checked by hand and are not scripted because they need coordinates or
 
 ## Account limits
 
-The test account does not have YouTube Premium. Background play and ad-free playback work because of the module. Switching between song and video, and downloads, are server-side Premium features the module does not unlock: the switch shows a subscription prompt and the more-actions menu has no download entry.
+The test account has no YouTube Premium. The song/video switch shows a subscription prompt, and the more-actions menu has no download entry.

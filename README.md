@@ -23,7 +23,7 @@ Song/video switching and downloads in YouTube Music are server-side Premium feat
 
 ## Spotify Enhance
 
-Work in progress, not released yet. It rewrites the account attributes the current Spotify iOS app loads from `nebula/v1/configuration/attributes`, which removes the Premium tab and allows playing a chosen track on a free account. The app2smile module it started from hooks endpoints the current app no longer calls.
+Work in progress, not released yet. For the current Spotify iOS app it rewrites the account attributes (`nebula`), the side-menu plan row and badge (`pam-view-service`), the empty "Your plan" page (`subscription-view-service`), and the inline ad sections in Search (`browsita`) and Now Playing (`scrollsita`).
 
 - `spotify/source/`: TypeScript source, tests, the real-device dev loop and the research capture tools. See its README.
 - `spotify/research/`: the research plan and the endpoint notes.
