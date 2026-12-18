@@ -23,14 +23,24 @@ The physical iPhone is `Nexus` (UDID `00008150-001905C936F0401C`). It must be un
 
 ## Surge on the phone
 
-Modules are managed in Surge's Config tab (配置) under 模块.
+Control Surge on the phone from the Mac with `tools/surge.sh`, which runs `surge-cli --remote` against Surge's remote controller. Use the UI only for what the CLI cannot do.
+
+- `tools/surge.sh module list` shows every module with its state. `module show "<name>"` prints its installed text and update time.
+- `tools/surge.sh module enable "<name>"` and `module disable "<name>"` toggle a module and schedule the reload themselves.
+- `tools/surge.sh external-resource update all` refetches remote scripts and rule sets. It does not refetch the text of an installed module.
+- `tools/surge.sh requests <regex> [seconds]` records requests whose URL matches, printing id, start time, method, status, whether Surge modified it, and URL. Start it in the background, then trigger the traffic: Surge keeps only the last 50 finished requests, so a one-off `dump recent` misses an app launch.
+- For one request's headers and notes (which rewrite and script ran), use `tools/surge.sh --raw dump recent` and filter with jq, for example `.requests[] | select(.URL | test("nebula")) | .notes`. Raw records include `requestHeader` with bearer tokens, so do not paste them into notes or commits.
+- `script-log` returns nothing usable; script output reaches the Mac through the dev server instead.
+
+One-time setup, already done on `Nexus`: Surge 配置, 通用, 更多设置, 远程控制器 is on with port 6170, a random password, and 允许由 Wi-Fi 控制. The Mac reads `SURGE_REMOTE` (phone IP and port) and `SURGE_CLI_PASSWORD` from `~/.zshenv`. The phone's IP comes from DHCP; if the CLI cannot connect, read the current IP under 更多设置, 允许 Wi-Fi 访问, and update `SURGE_REMOTE`.
+
+UI-only tasks, in Surge's Config tab (配置) under 模块:
 
 - Install from a URL: 添加, then 安装新模块…, enter the URL, press 好的, then 安装.
-- Toggle a module by tapping its row. Snapshot refs for these rows are often reported as covered, so tap the row near its left edge (x≈50) at the y of the row in a screenshot.
-- After a module's text changes on the dev server, update it from the row's 更多 button, or reinstall it from its URL.
+- After a module's text changes on the dev server, update it from the row's 更多 button, or reinstall it from its URL. Script changes need no module update, because the dev module loads its script from the dev server.
 - Changes apply only after pressing 完成. If an 外部资源 screen follows, press 完成 there too.
-- Recent requests are under 工具, then 最近请求. The search there matches URLs only.
-- A module served by a dev server on the Mac stays enabled when the server stops. Its scripts then wait for the timeout and pass traffic through, while its header rewrites still apply.
+
+A module served by a dev server on the Mac stays enabled when the server stops. Its scripts then wait for the timeout and pass traffic through, while its header rewrites still apply.
 
 To force an app to reload its startup data, kill and reopen it (`agent-device open <app> --relaunch`). Logging out is rarely needed.
 
