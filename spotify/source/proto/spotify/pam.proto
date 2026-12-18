@@ -9,7 +9,7 @@ message PremiumPlanRow {
   optional string plan_name = 3;
   optional string plan_color = 4;
   PlanRowAction action = 12;
-  // 1 on a free account. Its meaning for paid plans is unknown, so the module leaves it alone.
+  // 1 on a free account, 2 for Premium (the row title then reads "Your Premium").
   optional int32 plan_kind = 16;
   optional string plan_title = 18;
 }

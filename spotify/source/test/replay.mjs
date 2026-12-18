@@ -14,11 +14,19 @@ if (files.length === 0) {
 }
 
 let failures = 0;
+let skipped = 0;
 for (const file of files) {
   const report = parseReport(fs.readFileSync(`${SAMPLES_DIR}/${file}`, "utf8"));
+  // The dev loader cannot read a request body (Surge hands it $request.body as null), so such a run cannot be replayed.
+  if (report.kind === "request" && !report.body) {
+    skipped++;
+    continue;
+  }
   const comparison = compareWithReport(scriptPath(scriptDir, report.kind), report);
   if (!comparison.same) failures++;
   console.log(`${comparison.same ? "same" : "DIFF"}  ${file}`);
 }
-console.log(failures ? `${failures} of ${files.length} sample(s) differ` : `all ${files.length} samples identical`);
+const replayed = files.length - skipped;
+if (skipped) console.log(`skipped ${skipped} request sample(s) without a body`);
+console.log(failures ? `${failures} of ${replayed} sample(s) differ` : `all ${replayed} samples identical`);
 process.exitCode = failures ? 1 : 0;

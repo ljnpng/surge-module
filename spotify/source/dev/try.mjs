@@ -1,4 +1,6 @@
 // Runs the built response script on captured responses, in the same sandbox as the tests and replay.
+// A capture whose URL the request pattern matches first goes through the request script, and the response
+// script sees the headers it returns.
 // Usage: npm run try -- [--dir <name>] [--build <script dir>] [--all] <capture file, glob or substring>...
 // A capture is a file path, a glob, or a substring of a file name under ../research/captures/<dir>/.
 // Captures whose URL the response pattern does not match are skipped unless --all is passed. The pattern
@@ -42,12 +44,27 @@ function buildDistIfStale() {
   execSync("npm run build", { cwd: SOURCE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
 }
 
-function responsePattern(buildDir) {
+function scriptPattern(buildDir, kind) {
   const buildModule = fs.readdirSync(buildDir).find((name) => name.endsWith(".sgmodule"));
   const moduleFile = buildModule ? path.join(buildDir, buildModule) : path.join(SOURCE_ROOT, "dev/Spotify.Dev.sgmodule");
-  const pattern = fs.readFileSync(moduleFile, "utf8").match(/type=http-response,pattern=(\S+?),requires-body/)?.[1];
-  if (!pattern) throw new Error(`cannot find the response pattern in ${moduleFile}`);
-  return new RegExp(pattern);
+  const pattern = fs.readFileSync(moduleFile, "utf8").match(new RegExp(`type=http-${kind},pattern=(\\S+?),requires-body`))?.[1];
+  if (!pattern && kind === "response") throw new Error(`cannot find the response pattern in ${moduleFile}`);
+  return pattern ? new RegExp(pattern) : undefined;
+}
+
+/** The headers the request script hands on, or the captured ones when no request script matches the URL. */
+function requestScriptHeaders(buildDir, pattern, capture) {
+  const headers = capture.request?.headers;
+  if (!pattern?.test(capture.url)) return headers;
+  const { result } = runScript(scriptPath(buildDir, "request"), {
+    kind: "request",
+    url: capture.url,
+    method: capture.method,
+    headers,
+    body: capture.request?.body ?? undefined,
+    now: capture.startedAt,
+  });
+  return result?.headers ?? headers;
 }
 
 function captureFiles(directory, targets) {
@@ -80,7 +97,8 @@ if (targets.length === 0) {
 
 if (buildDir === DEFAULT_BUILD_DIR) buildDistIfStale();
 const script = scriptPath(buildDir, "response");
-const pattern = responsePattern(buildDir);
+const pattern = scriptPattern(buildDir, "response");
+const requestPattern = scriptPattern(buildDir, "request");
 const capturesDir = path.join(CAPTURES_ROOT, directory);
 const files = captureFiles(capturesDir, targets);
 if (files.length === 0) console.log("no capture matches");
@@ -101,17 +119,19 @@ for (const file of files) {
   }
 
   const input = capture.response.body ?? undefined;
+  const headers = requestScriptHeaders(buildDir, requestPattern, capture);
   const { result, notification, logs } = runScript(script, {
     kind: "response",
     url: capture.url,
     method: capture.method,
-    headers: capture.request?.headers,
+    headers,
     status: capture.response.status,
     body: input,
     now: capture.startedAt,
   });
 
-  console.log(`${endpoint}  ${capture.response.status}  ${outcome(input, result)}  ${relativeFile}`);
+  const marked = headers === capture.request?.headers ? "" : "  (request script rewrote the headers)";
+  console.log(`${endpoint}  ${capture.response.status}  ${outcome(input, result)}${marked}  ${relativeFile}`);
   for (const line of logs) console.log(`  log: ${line}`);
   if (notification) console.log(`  notification: ${notification.join(" | ")}`);
 }

@@ -1,5 +1,5 @@
 // spotify.response.js: decodes the nebula account attributes response, replaces the attributes
-// with Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row, fills the empty page behind it, and removes
+// with Premium ones, and re-encodes. It also renames the plan in the side menu's plan row, fills the empty page behind it, and removes
 // the ad cards from the Search tab and the Now Playing view.
 import "../shared/text-encoding";
 import type { IMessageType } from "@protobuf-ts/runtime";
@@ -17,7 +17,7 @@ interface Route {
   path: string;
   method: "GET" | "POST";
   /** Returns undefined to let the response pass through. */
-  patch: (body: Uint8Array) => Uint8Array | undefined;
+  patch: (body: Uint8Array, requestHeaders: Record<string, string>) => Uint8Array | undefined;
 }
 
 interface AttributesRoute<T extends object> {
@@ -63,7 +63,7 @@ const ROUTES: Route[] = [
 ];
 
 function main(): void {
-  const { url, method } = env.request;
+  const { url, method, headers } = env.request;
   const response = env.response;
   if (response?.status !== HTTP_OK) return env.exit();
 
@@ -74,7 +74,7 @@ function main(): void {
   }
 
   // Surge leaves the body out when the server sends none, as subscription-view-service does for an empty page.
-  const patched = route.patch(response.body ?? new Uint8Array());
+  const patched = route.patch(response.body ?? new Uint8Array(), headers);
   if (!patched) return env.exit();
   env.doneWithBody(patched);
 }

@@ -4,6 +4,12 @@ syntax = "proto3";
 
 package spotify;
 
+// POST /subscription-view-service/v1/getpage request body, application/x-protobuf.
+message SubscriptionPageRequest {
+  // For example "spotify:account-management:your-premium", which the side menu's plan row opens.
+  optional string uri = 1;
+}
+
 // POST /subscription-view-service/v1/getpage. The response is served as application/grpc, but its body is
 // plain protobuf without a gRPC frame.
 message SubscriptionPage {

@@ -1,6 +1,6 @@
 // Real-device dev server. See README "Real-device testing".
-//   - Rebuilds dist/spotify.response.js on every source change, and regenerates src/gen when proto/ changes.
-//   - Serves the dev module, the loader and the latest bundle to Surge.
+//   - Rebuilds dist/spotify.{request,response}.js on every source change, and regenerates src/gen when proto/ changes.
+//   - Serves the dev module, the loaders and the latest bundles to Surge.
 //   - Receives one report per script run, prints a summary line and saves it to samples/.
 import { execSync } from "node:child_process";
 import esbuild from "esbuild";
@@ -14,7 +14,6 @@ const PORT = Number(process.env.PORT ?? 8788);
 const HOST = process.env.DEV_HOST ?? lanAddress();
 const ORIGIN = `http://${HOST}:${PORT}`;
 const SAMPLES_DIR = "samples";
-const LOADER_TEMPLATE = fs.readFileSync(new URL("./loader.js", import.meta.url), "utf8");
 
 const color = (code) => (text) => `\x1b[${code}m${text}\x1b[0m`;
 const red = color(31);
@@ -25,13 +24,13 @@ function timestamp() {
   return new Date().toTimeString().slice(0, 8);
 }
 
-// Read on every request, so pattern edits reach Surge without restarting the server.
+// The module and the loader are read on every request, so edits reach Surge without restarting the server.
 function devModule() {
   return fs.readFileSync(new URL("./Spotify.Dev.sgmodule", import.meta.url), "utf8").replaceAll("__DEV_ORIGIN__", ORIGIN);
 }
 
 function loader(kind) {
-  return LOADER_TEMPLATE.replace("__DEV_ORIGIN__", ORIGIN).replace("__KIND__", kind);
+  return fs.readFileSync(new URL("./loader.js", import.meta.url), "utf8").replace("__DEV_ORIGIN__", ORIGIN).replace("__KIND__", kind);
 }
 
 function endpointOf(report) {
@@ -41,6 +40,7 @@ function endpointOf(report) {
 
 function describeOutcome(report) {
   const { result } = report;
+  if (result?.headers) return "headers rewritten";
   if (result?.body) return `modified ${kilobytes(report.body)} -> ${kilobytes(result.body)}`;
   return "passthrough";
 }
@@ -73,10 +73,11 @@ function send(response, status, contentType, body) {
   response.end(body);
 }
 
+const SCRIPT_NAME_PATTERN = SCRIPT_NAMES.join("|");
 const routes = [
   [/^\/Spotify\.Dev\.sgmodule$/, () => ["text/plain; charset=utf-8", devModule()]],
-  [/^\/loader\/(response)\.js$/, (match) => ["application/javascript", loader(match[1])]],
-  [/^\/spotify\.(response)\.js$/, (match) => ["application/javascript", fs.readFileSync(`dist/spotify.${match[1]}.js`)]],
+  [new RegExp(`^/loader/(${SCRIPT_NAME_PATTERN})\\.js$`), (match) => ["application/javascript", loader(match[1])]],
+  [new RegExp(`^/spotify\\.(${SCRIPT_NAME_PATTERN})\\.js$`), (match) => ["application/javascript", fs.readFileSync(`dist/spotify.${match[1]}.js`)]],
 ];
 
 const server = http.createServer((request, response) => {

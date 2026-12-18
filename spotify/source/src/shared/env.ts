@@ -1,6 +1,6 @@
 // Thin wrapper over Surge's script API ($request, $response, $notification, $done).
 
-declare const $request: { url: string; method: string; headers: Record<string, string> };
+declare const $request: { url: string; method: string; headers: Record<string, string>; body?: Uint8Array };
 declare const $response: { status: number; headers: Record<string, string>; body?: Uint8Array } | undefined;
 declare const $notification: { post(title: string, subtitle: string, body: string, options?: object): void };
 declare const $done: (result?: object) => void;
@@ -23,8 +23,8 @@ class SurgeEnv {
     $done({ body });
   }
 
-  doneWithUrl(url: string): void {
-    $done({ url });
+  doneWithHeaders(headers: Record<string, string>): void {
+    $done({ headers });
   }
 
   /** Lets the request or response pass through unchanged. */

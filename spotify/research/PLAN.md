@@ -33,8 +33,8 @@ Tips:
 ## Backlog
 
 1. **Account attributes** (`nebula`). Done: Premium tab gone, chosen tracks play on album pages.
-2. **Your plan row and page** (`pam-view-service`, `subscription-view-service`). Done: the row shows Spotify Premium, and the page behind it shows a text-only Premium page instead of the error.
-3. **Remove dead code.** Done: the module has only the response script, covered by scenario tests on synthetic fixtures.
+2. **Your plan row and page** (`pam-view-service`, `subscription-view-service`). Done: the row reads "Your Premium" with a Spotify Premium badge, and the page behind it shows a text-only Premium page instead of the error. Only the `your-premium` page request is filled.
+3. **Remove dead code.** Done: the module has the response script and a request script that only marks the plan page request, both covered by scenario tests on synthetic fixtures.
 4. **Ad labels and ad cards.** Done: Search ad card (`browsita`), Now Playing sponsored card (`scrollsita`). No rewrite needed: Liked Songs and playlist card (not requested with Premium attributes), Home "Limited ads" (hidden accessibility text only). Open: rejecting the pure ad endpoints (`ads/v3/ads`, `ad-logic/prefetch`, `sponsoredplaylist`) if any of them still shows something.
 5. **Remaining upsell surfaces.** Shuffle-toggle upsell sheet, `premium-destination-badge`, `pendragon` in-app messages.
 6. **Audio ads and skip limits.** Needs long playback; deferred.

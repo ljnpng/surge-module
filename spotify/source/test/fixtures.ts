@@ -3,7 +3,7 @@ import { BinaryWriter, WireType } from "@protobuf-ts/runtime";
 import { BrowsePage, type BrowseSection } from "../src/gen/spotify/browse";
 import { ScrollPage, type ScrollSection } from "../src/gen/spotify/scroll";
 import { PremiumPlanRow, YourPremiumBadge } from "../src/gen/spotify/pam";
-import { SubscriptionPage } from "../src/gen/spotify/subscription";
+import { SubscriptionPage, SubscriptionPageRequest } from "../src/gen/spotify/subscription";
 import { AccountAttributesResponse, type AccountAttribute } from "../src/gen/spotify/nebula";
 import { wrapGrpcBody } from "../src/shared/grpc";
 
@@ -71,6 +71,10 @@ const out: Record<string, string> = {
   browseWithoutAd: hex(browsePage(false)),
   scrollWithAd: hex(scrollPage(true)),
   scrollWithoutAd: hex(scrollPage(false)),
+  yourPremiumPageRequest: hex(SubscriptionPageRequest.toBinary({ uri: "spotify:account-management:your-premium" })),
+  availablePlansPageRequest: hex(SubscriptionPageRequest.toBinary({ uri: "spotify:account-management:available-plans" })),
+  // Field 1 announces 5 bytes but the body ends after 2.
+  truncatedPageRequest: "0a05aaaa",
   emptyPlanPage: "",
   plansPage: hex(SubscriptionPage.toBinary(SubscriptionPage.create({ title: "Available plans", content: { sections: [{ title: "Plans", id: "plans", body: { footerHtml: "Individual: Terms apply." } }] } }))),
 };

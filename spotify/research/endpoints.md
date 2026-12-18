@@ -28,14 +28,15 @@ Attributes in the real list that the Premium set does not touch yet: `ab-ad-play
 
 The row appears only when the attributes say Premium. In app 9.2.0 the menu fetches only `GetYourPremiumBadge` when it opens, and the row label is that badge. The module rewrites both responses to `Spotify Premium` with color `#FFD2D7`.
 
-Plan kind (`16` in the row, `2` in the badge) is `2` for Premium, which retitles the row "Your Premium" instead of "Your plan". Values 0, 2, 3 and 4 do not change where the tap goes. The module keeps 1.
+Plan kind (`16` in the row, `2` in the badge) is `2` for Premium, which retitles the row "Your Premium" instead of "Your plan". Values 0, 2, 3 and 4 do not change where the tap goes. The module sets 2; the row and the tap to the plan page work with it.
 
 ### Your plan page: `POST subscription-view-service/v1/getpage`
 
 - Request `application/x-protobuf` `{1: page uri}`. The response is labelled `application/grpc` but is plain protobuf without a gRPC frame. Tapping the row requests `spotify:account-management:your-premium`; for a free account the server answers `200`, `grpc-status: 0` and an empty body, and the app shows "That didn't work right".
 - Of the URIs probed (`your-premium`, `your-plan`, `overview`, `manage-plan`, `subscription`, `plans`, `premium`, `your-subscription`, bare `spotify:account-management`), only `spotify:account-management:available-plans` returns a page for this account.
 - Layout from `available-plans` (`spotify/source/proto/spotify/subscription.proto`): `{1: title, 3: {1: section}}`, section `{1: title, 2: body, 3: "plans", 100: "tab:plans"}`. The body has repeated `3 {6: plan card}` and `4`, an HTML footer string ("Individual: <a href=…>Terms apply.</a><br /><br />Student: …"). A plan card has `1` offer UUID, `2` name, repeated `4 {2: benefit}`, `5 {1 {1: price}}`, `7 {1: "Premium", 2 {1: color}}`, `9` the "Change plan" button with a spotify.com link, `11 {1: color}`, `13` terms HTML, `100` logging id, `101: 1`. App 9.2.0 draws only the title and the footer; the plan cards stay invisible, even with the real body.
-- The module replaces an empty answer with a "Your plan" page whose footer reads Spotify Premium, Premium Individual and its benefits. Pages the server fills pass through.
+- The server answers `503` when the request URL carries an extra query parameter (`?page=your-premium`). An added request header is accepted.
+- The module's request script adds `x-enhance-page: your-premium` to the request for `spotify:account-management:your-premium`, and the response script sees that header in `$request.headers`. Only a marked request's empty answer is replaced with a "Your plan" page whose footer reads Spotify Premium, Premium Individual and its benefits. Other pages and pages the server fills pass through.
 
 ## Ads
 

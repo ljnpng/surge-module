@@ -5,6 +5,8 @@ import { unwrapGrpcBody, wrapGrpcBody } from "../shared/grpc";
 const PREMIUM_PLAN_NAME = "Spotify Premium";
 // Spotify's Premium Individual plan color; free plans use grey #B3B3B3.
 const PREMIUM_PLAN_COLOR = "#FFD2D7";
+// Free accounts get 1; 2 retitles the side-menu row "Your Premium".
+const PREMIUM_PLAN_KIND = 2;
 
 /** Returns undefined when the row names no plan. */
 export function patchPremiumPlanRow(body: Uint8Array): Uint8Array | undefined {
@@ -13,6 +15,7 @@ export function patchPremiumPlanRow(body: Uint8Array): Uint8Array | undefined {
 
   row.planName = PREMIUM_PLAN_NAME;
   row.planColor = PREMIUM_PLAN_COLOR;
+  row.planKind = PREMIUM_PLAN_KIND;
   if (row.planTitle) row.planTitle = PREMIUM_PLAN_NAME;
   return PremiumPlanRow.toBinary(row);
 }
@@ -27,5 +30,6 @@ export function patchYourPremiumBadge(body: Uint8Array): Uint8Array | undefined 
 
   badge.planName = PREMIUM_PLAN_NAME;
   badge.planColor = PREMIUM_PLAN_COLOR;
+  badge.planKind = PREMIUM_PLAN_KIND;
   return wrapGrpcBody(YourPremiumBadge.toBinary(badge), grpcBody.framed);
 }

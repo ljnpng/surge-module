@@ -37,7 +37,7 @@ export function runScript(file, { kind, url, method = "POST", headers = {}, stat
   context.globalThis = context;
   vm.createContext(context);
   // Surge hands the script a Uint8Array from its own realm, so the body is created inside the vm context.
-  if (isResponse && body) context.$response.body = new (vm.runInContext("Uint8Array", context))(body);
+  if (body) (isResponse ? context.$response : context.$request).body = new (vm.runInContext("Uint8Array", context))(body);
 
   try {
     vm.runInContext(fs.readFileSync(file, "utf8"), context);
