@@ -1,7 +1,8 @@
 // Real-device dev server. See README "Real-device testing".
-//   - Rebuilds dist/spotify.response.js on every source change.
+//   - Rebuilds dist/spotify.response.js on every source change, and regenerates src/gen when proto/ changes.
 //   - Serves the dev module, the loader and the latest bundle to Surge.
 //   - Receives one report per script run, prints a summary line and saves it to samples/.
+import { execSync } from "node:child_process";
 import esbuild from "esbuild";
 import fs from "node:fs";
 import http from "node:http";
@@ -104,6 +105,8 @@ const server = http.createServer((request, response) => {
   send(response, 404, "text/plain", "not found");
 });
 
+const buildContexts = [];
+
 for (const name of SCRIPT_NAMES) {
   const reportBuild = {
     name: "report-build",
@@ -116,7 +119,26 @@ for (const name of SCRIPT_NAMES) {
   };
   const context = await esbuild.context({ ...bundleOptions(name), logLevel: "error", plugins: [reportBuild] });
   await context.watch();
+  buildContexts.push(context);
 }
+
+function regenerateProtoCode() {
+  try {
+    execSync("npm run -s gen", { stdio: "pipe" });
+    console.log(`${dim(timestamp())}  gen      src/gen ${green("ok")}`);
+  } catch (error) {
+    console.log(`${dim(timestamp())}  gen      src/gen ${red("failed")}\n${error.stderr ?? error}`);
+    return;
+  }
+  for (const context of buildContexts) context.rebuild().catch(() => {});
+}
+
+let protoChangeTimer;
+fs.watch("proto", { recursive: true }, (_event, file) => {
+  if (!file?.endsWith(".proto")) return;
+  clearTimeout(protoChangeTimer);
+  protoChangeTimer = setTimeout(regenerateProtoCode, 200);
+});
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Dev server: ${ORIGIN}`);
