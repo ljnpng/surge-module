@@ -53,7 +53,7 @@ Before writing a route, run the new build on the real bodies in the captures thr
 2. In Surge on the iPhone, disable any other Spotify module and install `http://<mac-ip>:8788/Spotify.Dev.sgmodule` (template: `dev/Spotify.Dev.sgmodule`).
 3. Log in to Spotify, then force-quit and reopen it so `nebula` runs through the module.
 
-The dev server reads `dev/Spotify.Dev.sgmodule` on every request, so a pattern edit only needs a module update in Surge. A server started before this behavior existed must be restarted once.
+The dev server reads `dev/Spotify.Dev.sgmodule` on every request, so a pattern edit only needs a module update in Surge.
 
 If the dev server is unreachable, the loader lets traffic pass through unchanged. Every report is saved to `samples/`, and `npm run replay` runs the current build against all of them at the time each ran on the device, and checks that the bytes match. Samples contain real responses from your account, so `samples/` is git-ignored.
 
