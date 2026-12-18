@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { describeResult, runScript, scriptPath } from "./sandbox.mjs";
 
 const require = createRequire(import.meta.url);
-const { nebulaFields, planFields } = require("../dist/test/inspect.cjs");
+const { browseFields, nebulaFields, planFields } = require("../dist/test/inspect.cjs");
 const [scriptDir = "dist"] = process.argv.slice(2);
 const fixtures = JSON.parse(fs.readFileSync(new URL("../dist/test/fixtures.json", import.meta.url)));
 
@@ -14,6 +14,7 @@ const GEW_SPCLIENT = "https://gew1-spclient.spotify.com:443/";
 const NEBULA = GEW_SPCLIENT + "nebula/v1/configuration/attributes";
 const PLAN_ROW = SPCLIENT + "pam-view-service/v1/GetPremiumPlanRow?locale=en";
 const BADGE = GEW_SPCLIENT + "pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge";
+const BROWSE = SPCLIENT + "browsita/v1/browse?timezone=America/Chicago";
 const PREMIUM_PLAN = { planName: "Spotify Premium", planColor: "#FFD2D7" };
 const DEFAULT_NOW = Date.UTC(2026, 11, 17, 8, 0, 0);
 // 2026-01-31 local time: one month later overflows into March, which the end date must follow.
@@ -33,6 +34,8 @@ const scenarios = [
   { name: "badge renamed, other fields kept", url: BADGE, method: "POST", body: "badge", plan: { ...PREMIUM_PLAN, planKind: 1, framed: false } },
   { name: "badge in a gRPC frame keeps it", url: BADGE, method: "POST", body: "badgeFramed", plan: { ...PREMIUM_PLAN, planKind: 1, framed: true } },
   { name: "badge in a compressed frame", url: BADGE, method: "POST", body: "badgeCompressed", expected: PASSTHROUGH },
+  { name: "browse page loses its ad card, keeps the rest", url: BROWSE, method: "GET", body: "browseWithAd", browse: { sections: ["shortcuts", "discover"], unknownBytes: 21 } },
+  { name: "browse page without an ad card", url: BROWSE, method: "GET", body: "browseWithoutAd", expected: PASSTHROUGH },
 ];
 
 /** Keys of `expected` whose value differs in `actual`. */
@@ -48,6 +51,7 @@ function check(scenario, result) {
 
   const hex = Buffer.from(result.body).toString("hex");
   if (scenario.plan) return mismatches(planFields(scenario.url, hex), scenario.plan);
+  if (scenario.browse) return mismatches(browseFields(hex), scenario.browse);
 
   const { attributes, unknownBytes } = nebulaFields(hex);
   const problems = mismatches(attributes, scenario.nebula.attributes);

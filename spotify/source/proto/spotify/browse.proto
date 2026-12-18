@@ -1,0 +1,25 @@
+// The Search tab's browse page, recovered from free-account captures (December 2026).
+// Only the fields the module reads are declared; the rest survive as unknown fields.
+syntax = "proto3";
+
+package spotify;
+
+// GET spclient.wg.spotify.com/browsita/v1/browse, plain protobuf.
+message BrowsePage {
+  BrowseSections content = 1;
+}
+
+message BrowseSections {
+  repeated BrowseSection sections = 1;
+}
+
+message BrowseSection {
+  BrowseSectionHeader header = 1;
+  // The "Advertisement" card, served with ad format "brand-ads-browse" whatever the account attributes say.
+  optional bytes brand_ad = 6;
+}
+
+message BrowseSectionHeader {
+  // spotify:section:<id>
+  optional string uri = 1;
+}

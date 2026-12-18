@@ -14,7 +14,6 @@ const HOST = process.env.DEV_HOST ?? lanAddress();
 const ORIGIN = `http://${HOST}:${PORT}`;
 const SAMPLES_DIR = "samples";
 const LOADER_TEMPLATE = fs.readFileSync(new URL("./loader.js", import.meta.url), "utf8");
-const MODULE_TEMPLATE = fs.readFileSync(new URL("./Spotify.Dev.sgmodule", import.meta.url), "utf8");
 
 const color = (code) => (text) => `\x1b[${code}m${text}\x1b[0m`;
 const red = color(31);
@@ -25,8 +24,9 @@ function timestamp() {
   return new Date().toTimeString().slice(0, 8);
 }
 
+// Read on every request, so pattern edits reach Surge without restarting the server.
 function devModule() {
-  return MODULE_TEMPLATE.replaceAll("__DEV_ORIGIN__", ORIGIN);
+  return fs.readFileSync(new URL("./Spotify.Dev.sgmodule", import.meta.url), "utf8").replaceAll("__DEV_ORIGIN__", ORIGIN);
 }
 
 function loader(kind) {

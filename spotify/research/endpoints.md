@@ -4,7 +4,7 @@ What the current Spotify iOS app (December 2026, free account) sends over HTTP, 
 
 ## Traffic
 
-- Almost all API traffic goes to `gue1-spclient.spotify.com:443`; `spclient.wg.spotify.com` serves little (`identity/v3/user/username/*`, `manifests/v10/*`). The region prefix (`gue1`) can differ, so patterns match `*-spclient.spotify.com` and `spclient.wg.spotify.com`.
+- Almost all API traffic goes to `gue1-spclient.spotify.com:443`; `spclient.wg.spotify.com` serves little (`identity/v3/user/username/*`, `manifests/v10/*`, `browsita/v1/browse`). The region prefix (`gue1`) can differ, so patterns match `*-spclient.spotify.com` and `spclient.wg.spotify.com`.
 - Surge blocks QUIC for these hosts, so everything falls back to HTTPS over TCP and MITM can decrypt it.
 - Do not decrypt `login5.spotify.com`, `accounts.spotify.com`, the dealer WebSocket (`*-dealer.*.spotify.com`) or the access point. Decrypting the dealer breaks its WebSocket. In a module, `-host` exclusions only work with `%INSERT%`, because Surge applies them only when they come before a matching wildcard.
 - Scripts see request and response bodies already decompressed (gzip, brotli). Most bodies are protobuf. Services under `/<package>.<Service>/<Method>` answer `application/grpc`, but the bodies Surge hands to scripts carry no gRPC frame header. `ad-logic/*` and `ads/v3/ads` send JSON labelled `application/x-www-form-urlencoded` and answer JSON.
@@ -16,7 +16,7 @@ Called on every cold start. It replaces the old `bootstrap/v1/bootstrap` and `us
 
 The body is `AccountAttributesResponse` from `spotify/source/proto/spotify/nebula.proto`: repeated field 1 map entries `{1: key, 2: {2: bool | 3: int64 | 4: string}}`, 185 entries for a free account. Free values include `type=free`, `ads=true`, `on-demand=false`, `shuffle=true`, `smart-shuffle=FORCED`, `player-license=mft`, `name="Spotify Free"`.
 
-Rewriting it with the Premium set in `src/response/premium-attributes.ts` removes the Premium tab and allows playing a chosen track on album pages. It does not remove the "Limited ads" labels on Home cards or the "Advertisement" card in Search.
+Rewriting it with the Premium set in `src/response/premium-attributes.ts` removes the Premium tab and allows playing a chosen track on album pages. It does not remove the "Limited ads" labels on Home cards or the "Advertisement" card in Search; the server sends both by the real subscription.
 
 Attributes in the real list that the Premium set does not touch yet: `ab-ad-player-targeting`, `ad-formats-preroll-video`, `ad-session-persistence`, `capping-bar-threshold`, `on-demand-trial`, `on-demand-trial-in-progress`, `ab-nft-navigation-menu`, `ab-navigation-menu`, `your-plan-menu-treatment`, `premium-mini`, `speed-control`, and the `Spotify.Feature.*` entries, whose values are base64 permission lists. Keys the Premium set adds that the real list lacks: `payments-initial-campaign`, `subscription-enddate`, `product-expiry`, `unrestricted`, `loudness-levels`, `com.spotify.madprops.*`.
 
@@ -31,10 +31,19 @@ The row only appears when the attributes say Premium; with free attributes the s
 
 ## Ads
 
+### Search "Advertisement" card: `GET spclient.wg.spotify.com/browsita/v1/browse?timezone=<tz>`
+
+Solved. The Search tab's browse page (`application/x-protobuf`, schema in `spotify/source/proto/spotify/browse.proto`) is `{1: {repeated 1: section}, 2: {page id}}`. Each section has its header in field 1 (`1: "spotify:section:<id>"`) and one content field: 2 for the category grid, 4 for carousels, 6 for the ad card. Field 6 carries the advertiser name, headline, button label ("Learn more", "Shop now"), click-through URL, images and tracking events, with ad format `brand-ads-browse` and slot `browse`. The visible "Advertisement" label is rendered by the client. The server includes the section with Premium attributes applied, and the empty request carries no tier hint, so the module drops every section with field 6. The page is about 56 KB with the ad and about 12 KB without it.
+
+The response has `cache-control: private, max-age=300`, and the app keeps serving its cached copy across cold starts, so a module change can take several minutes and relaunches to show. The ad is not on every fetch; when the server sends the page without it, the script passes it through.
+
+### Other ad surfaces
+
 Not solved. Facts so far:
 
 - The "Limited ads" label is not text in any response; the app renders it from a flag. The matches for "limited" and "sponsored" in `casita/v1/home` are podcast descriptions.
 - Ad-related endpoints seen with a free account: `ad-logic/prefetch`, `ad-logic/v3/config`, `ads/v3/ads?slots=...`, `sponsoredplaylist/v1/sponsored`, `capping-api`, `merch-npv-service/v1/merch`.
+- `ads/v3/ads` slots seen: `marquee` and `preroll` (always a 22-byte empty answer in captures), `embedded-playlist` (about 22 KB, the Liked Songs and playlist ad card) and `embedded-npv` (about 25 KB, the Now Playing sponsored card). `ad-logic/prefetch` with slot `stream` carries the audio ads.
 - In free-account captures, audio ad breaks, an ad card in Liked Songs and a sponsored card in the Now Playing view appeared (screenshots in `captures/p2-screenshots/`). `captures/p5-ads-premium-attrs/` has the same flows with Premium attributes.
 
 ## Other endpoints

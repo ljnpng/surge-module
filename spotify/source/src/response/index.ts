@@ -1,9 +1,11 @@
 // spotify.response.js: decodes the nebula account attributes response, replaces the attributes
-// with Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row.
+// with Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row and removes
+// the ad card from the Search tab.
 import "../shared/text-encoding";
 import type { IMessageType } from "@protobuf-ts/runtime";
 import { AccountAttributesResponse, type AccountAttribute } from "../gen/spotify/nebula";
 import { env } from "../shared/env";
+import { removeBrowseAds } from "./browse-ads";
 import { applyPremiumAttributes } from "./premium-attributes";
 import { patchPremiumPlanRow, patchYourPremiumBadge } from "./premium-plan";
 
@@ -53,6 +55,7 @@ const ROUTES: Route[] = [
   attributesRoute(nebulaRoute),
   { path: "pam-view-service/v1/GetPremiumPlanRow", method: "GET", patch: patchPremiumPlanRow },
   { path: "pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge", method: "POST", patch: patchYourPremiumBadge },
+  { path: "browsita/v1/browse", method: "GET", patch: removeBrowseAds },
 ];
 
 function main(): void {

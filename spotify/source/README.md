@@ -7,6 +7,7 @@ A Surge module that makes the current Spotify iOS app behave like a Premium acco
 ```
 App ── spclient …/nebula/v1/configuration/attributes (GET) ──► spotify.response.js  (Premium account attributes)
 App ── spclient …/pam-view-service/… (plan row and badge) ────► spotify.response.js  (Spotify Premium plan name)
+App ── spclient …/browsita/v1/browse (Search tab page) ──────► spotify.response.js  (ad section removed)
 ```
 
 The client decides most Premium behavior locally from its account attributes. It loads them with `GET nebula/v1/configuration/attributes` on every cold start; the body is an `AccountAttributesResponse`, the attribute map on its own. `src/response/index.ts` routes each response by path and method, and `src/response/premium-attributes.ts` overwrites the map with Premium values: no ads, on-demand playback, no forced shuffle, no upsell tab, and a subscription end date one month from now. Attributes the Premium set does not name keep their server values, and fields the schema does not declare survive re-encoding. A response without attributes passes through unchanged. Audio quality cannot be set to Very High, because the streaming servers check the real subscription.
@@ -14,6 +15,8 @@ The client decides most Premium behavior locally from its account attributes. It
 With Premium attributes the side menu shows a "Your plan" row, whose label comes from `pam-view-service` (`v1/GetPremiumPlanRow`, plain protobuf, and `GetYourPremiumBadge`, labelled `application/grpc` but sent without a gRPC frame). `src/response/premium-plan.ts` renames the plan to Spotify Premium with the Premium color and keeps the other fields. Tapping the row still shows an error page, because `subscription-view-service/v1/getpage` answers an empty body for a free account and the Premium page layout is unknown.
 
 The module's header rewrite removes `If-None-Match` from nebula requests. The client caches this response by ETag, so without the rewrite the server answers `304 Not Modified` with no body, and the script only sees a body on the first load after login.
+
+The Search tab's ad card comes inside the browse page (`GET browsita/v1/browse`), which the server builds from the real subscription. `src/response/browse-ads.ts` drops every section that carries an ad (field 6) and passes a page without one through unchanged.
 
 ## Layout
 
@@ -36,7 +39,7 @@ npm run release # writes the minified script and the installable module to ../re
 
 `test/run.mjs` runs the built script in a Node `vm` sandbox (`test/sandbox.mjs`) with stubbed Surge globals and a frozen `Date`, one scenario per business rule. Bodies are synthetic: `test/fixtures.ts` builds them with the generated protobuf types, and `test/inspect.ts` decodes patched bodies so a scenario can check named fields. Never commit captured bodies as fixtures. `node test/run.mjs ../release` runs the same scenarios on the minified build.
 
-To cover a new route, add a body builder to the `out` map in `test/fixtures.ts`, a decoder to `test/inspect.ts` if the route has a new message type, and a scenario to `test/run.mjs` that lists the fields the patch must set or keep. Append a field the schema does not declare (`withUnknownField`) to check that it survives; the expected unknown-byte count includes the tag, so a field number above 15 adds one byte.
+Before writing a route, run the new build on the real bodies in the captures through `test/sandbox.mjs` (`runScript`) and compare section or field counts before and after; this catches schema mistakes that synthetic fixtures cannot. To cover a new route, add a body builder to the `out` map in `test/fixtures.ts`, a decoder to `test/inspect.ts` if the route has a new message type, and a scenario to `test/run.mjs` that lists the fields the patch must set or keep. Append a field the schema does not declare (`withUnknownField`) to check that it survives; the expected unknown-byte count includes the tag, so a field number above 15 adds one byte.
 
 `src/gen/` and `dist/` are generated and git-ignored. After deleting or renaming a `.proto` file or a build entry, delete `src/gen/` and the stale `dist/` files, because the build only adds and overwrites.
 
@@ -49,6 +52,8 @@ To cover a new route, add a body builder to the `out` map in `test/fixtures.ts`,
 1. Run `npm run dev` on the Mac. The phone must be on the same network.
 2. In Surge on the iPhone, disable any other Spotify module and install `http://<mac-ip>:8788/Spotify.Dev.sgmodule` (template: `dev/Spotify.Dev.sgmodule`).
 3. Log in to Spotify, then force-quit and reopen it so `nebula` runs through the module.
+
+The dev server reads `dev/Spotify.Dev.sgmodule` on every request, so a pattern edit only needs a module update in Surge. A server started before this behavior existed must be restarted once.
 
 If the dev server is unreachable, the loader lets traffic pass through unchanged. Every report is saved to `samples/`, and `npm run replay` runs the current build against all of them at the time each ran on the device, and checks that the bytes match. Samples contain real responses from your account, so `samples/` is git-ignored.
 

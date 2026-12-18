@@ -1,5 +1,6 @@
 // Builds synthetic protobuf bodies for the scenario tests. Prints JSON {name: hex}.
 import { BinaryWriter, WireType } from "@protobuf-ts/runtime";
+import { BrowsePage, type BrowseSection } from "../src/gen/spotify/browse";
 import { PremiumPlanRow, YourPremiumBadge } from "../src/gen/spotify/pam";
 import { AccountAttributesResponse, type AccountAttribute } from "../src/gen/spotify/nebula";
 import { wrapGrpcBody } from "../src/shared/grpc";
@@ -43,6 +44,13 @@ const compressedFrame = (message: Uint8Array) => {
   return frame;
 };
 
+/** A Search tab browse page: a shortcut grid, an optional brand ad card and a carousel. */
+const browsePage = (withAd: boolean) => {
+  const section = (id: string, extra: Partial<BrowseSection> = {}): BrowseSection => ({ header: { uri: `spotify:section:${id}` }, ...extra });
+  const sections = [section("shortcuts"), ...(withAd ? [section("ad", { brandAd: new TextEncoder().encode("Brand • Advertisement") })] : []), section("discover")];
+  return withUnknownField(BrowsePage.toBinary(BrowsePage.create({ content: { sections } })), 2, "spotify:page:browse");
+};
+
 const out: Record<string, string> = {
   nebula: hex(withUnknownField(AccountAttributesResponse.toBinary(nebula()), 9, "server-only field")),
   nebulaNoAttributes: hex(AccountAttributesResponse.toBinary(AccountAttributesResponse.create())),
@@ -50,5 +58,7 @@ const out: Record<string, string> = {
   badge: hex(freeBadge()),
   badgeFramed: hex(wrapGrpcBody(freeBadge(), true)),
   badgeCompressed: hex(compressedFrame(freeBadge())),
+  browseWithAd: hex(browsePage(true)),
+  browseWithoutAd: hex(browsePage(false)),
 };
 console.log(JSON.stringify(out));

@@ -1,4 +1,5 @@
 // Decodes patched bodies so scenarios can check named fields.
+import { BrowsePage } from "../src/gen/spotify/browse";
 import { PremiumPlanRow, YourPremiumBadge } from "../src/gen/spotify/pam";
 import { unwrapGrpcBody } from "../src/shared/grpc";
 import { AccountAttributesResponse, type AccountAttribute } from "../src/gen/spotify/nebula";
@@ -35,4 +36,12 @@ export function planFields(url: string, hex: string): Record<string, unknown> {
   const grpcBody = unwrapGrpcBody(bytes);
   if (!grpcBody) return { compressed: true };
   return { ...YourPremiumBadge.fromBinary(grpcBody.message), framed: grpcBody.framed };
+}
+
+/** Section ids of a browse page body, plus the number of unknown-field bytes kept. */
+export function browseFields(hex: string): { sections: string[]; unknownBytes: number } {
+  const bytes = Buffer.from(hex, "hex");
+  const page = BrowsePage.fromBinary(bytes);
+  const sections = (page.content?.sections ?? []).map((section) => section.header?.uri?.replace("spotify:section:", "") ?? "");
+  return { sections, unknownBytes: bytes.length - BrowsePage.toBinary(page, { writeUnknownFields: false }).length };
 }
