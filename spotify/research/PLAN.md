@@ -38,4 +38,4 @@ Tips:
 4. **Ad labels and ad cards.** Done: Search ad card (`browsita`), Now Playing sponsored card (`scrollsita`). No rewrite needed: Liked Songs and playlist card (not requested with Premium attributes), Home "Limited ads" (hidden accessibility text only). Open: rejecting the pure ad endpoints (`ads/v3/ads`, `ad-logic/prefetch`, `sponsoredplaylist`) if any of them still shows something.
 5. **Remaining upsell surfaces.** Shuffle-toggle upsell sheet, `premium-destination-badge`, `pendragon` in-app messages.
 6. **Audio ads and skip limits.** Needs long playback; deferred.
-7. **Release and E2E.** `npm run release`, an install URL in the root README, and `agent-device` replay scripts in `spotify/e2e/`.
+7. **Release and E2E.** Released: `spotify/release/` is published from `main` and the root README has the install URL. Open: `agent-device` replay scripts in `spotify/e2e/`.
