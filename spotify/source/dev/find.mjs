@@ -1,7 +1,7 @@
 // Lists the captures whose request or response body contains any of the given strings.
 // Usage: npm run find -- [--dir <name>] <text>...
 // Bodies are searched as Latin-1 text, so plain strings inside protobuf and JSON bodies match.
-// It prints endpoint paths and file names only, never header or body content.
+// It prints the match count per side, endpoint paths and file names only, never header or body content.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,10 +40,13 @@ for (const file of captureFiles(path.join(CAPTURES_ROOT, directory))) {
   const sides = { request: bodyText(capture.request?.body), response: bodyText(capture.response?.body) };
 
   for (const needle of needles) {
-    const foundIn = Object.keys(sides).filter((side) => sides[side].includes(needle));
+    const foundIn = Object.entries(sides)
+      .map(([side, text]) => ({ side, count: text.split(needle).length - 1 }))
+      .filter(({ count }) => count > 0)
+      .map(({ side, count }) => `${side}(${count})`);
     if (foundIn.length === 0) continue;
     const endpoint = new URL(capture.url).pathname;
-    matches.get(needle).push(`${foundIn.join("+").padEnd(16)} ${endpoint}  ${path.relative(CAPTURES_ROOT, file)}`);
+    matches.get(needle).push(`${foundIn.join("+").padEnd(24)} ${endpoint}  ${path.relative(CAPTURES_ROOT, file)}`);
   }
 }
 
