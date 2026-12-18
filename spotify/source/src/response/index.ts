@@ -1,9 +1,8 @@
-// spotify.response.js: decodes the protobuf responses that carry the account attributes
-// (nebula on current clients, user-customization (UCS) on older ones), replaces them with
-// Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row.
+// spotify.response.js: decodes the nebula account attributes response, replaces the attributes
+// with Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row.
 import "../shared/text-encoding";
 import type { IMessageType } from "@protobuf-ts/runtime";
-import { AccountAttributesResponse, BootstrapResponse, UcsResponseWrapper, type AccountAttribute } from "../gen/spotify/ucs";
+import { AccountAttributesResponse, type AccountAttribute } from "../gen/spotify/nebula";
 import { env } from "../shared/env";
 import { applyPremiumAttributes } from "./premium-attributes";
 import { patchPremiumPlanRow, patchYourPremiumBadge } from "./premium-plan";
@@ -23,33 +22,6 @@ interface AttributesRoute<T extends object> {
   messageType: IMessageType<T>;
   findAttributes: (message: T) => Record<string, AccountAttribute> | undefined;
 }
-
-function ucsAttributes(wrapper: UcsResponseWrapper | undefined) {
-  if (wrapper?.result.oneofKind !== "success") return undefined;
-
-  const attributesResult = wrapper.result.success.accountAttributesResult;
-  if (attributesResult.oneofKind !== "accountAttributesSuccess") return undefined;
-  return attributesResult.accountAttributesSuccess.accountAttributes;
-}
-
-const bootstrapRoute: AttributesRoute<BootstrapResponse> = {
-  path: "bootstrap/v1/bootstrap",
-  method: "POST",
-  messageType: BootstrapResponse,
-  findAttributes: (message) => {
-    const ucsResponse = message.ucsResponse;
-    if (ucsResponse.oneofKind !== "ucsResponseV0") return undefined;
-    if (ucsResponse.ucsResponseV0.result.oneofKind !== "success") return undefined;
-    return ucsAttributes(ucsResponse.ucsResponseV0.result.success.customization);
-  },
-};
-
-const customizeRoute: AttributesRoute<UcsResponseWrapper> = {
-  path: "user-customization-service/v1/customize",
-  method: "POST",
-  messageType: UcsResponseWrapper,
-  findAttributes: ucsAttributes,
-};
 
 // An empty map passes through, because patching it would leave the client with only the Premium keys.
 const nebulaRoute: AttributesRoute<AccountAttributesResponse> = {
@@ -79,8 +51,6 @@ const attributesRoute = <T extends object>(route: AttributesRoute<T>): Route => 
 
 const ROUTES: Route[] = [
   attributesRoute(nebulaRoute),
-  attributesRoute(bootstrapRoute),
-  attributesRoute(customizeRoute),
   { path: "pam-view-service/v1/GetPremiumPlanRow", method: "GET", patch: patchPremiumPlanRow },
   { path: "pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge", method: "POST", patch: patchYourPremiumBadge },
 ];

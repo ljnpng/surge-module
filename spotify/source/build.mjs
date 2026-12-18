@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
-export const SCRIPT_NAMES = ["request", "response"];
+export const SCRIPT_NAMES = ["response"];
 
 export function bundleOptions(name) {
   return {

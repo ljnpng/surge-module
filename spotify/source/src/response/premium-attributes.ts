@@ -1,4 +1,4 @@
-import type { AccountAttribute } from "../gen/spotify/ucs";
+import type { AccountAttribute } from "../gen/spotify/nebula";
 
 type AttributeValue = boolean | string;
 

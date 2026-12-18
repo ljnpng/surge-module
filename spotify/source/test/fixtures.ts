@@ -1,7 +1,7 @@
-// Builds protobuf bodies for differential tests. Prints JSON {name: hex}.
+// Builds synthetic protobuf bodies for the scenario tests. Prints JSON {name: hex}.
 import { BinaryWriter, WireType } from "@protobuf-ts/runtime";
 import { PremiumPlanRow, YourPremiumBadge } from "../src/gen/spotify/pam";
-import { AccountAttributesResponse, BootstrapResponse, UcsResponseWrapper, type AccountAttribute, type UcsResponse } from "../src/gen/spotify/ucs";
+import { AccountAttributesResponse, type AccountAttribute } from "../src/gen/spotify/nebula";
 import { wrapGrpcBody } from "../src/shared/grpc";
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -26,41 +26,6 @@ const freeAccountAttributes = () => ({
   "audio-quality": text("0"),
 });
 
-const ucsResponse = (attributes: UcsResponse["accountAttributesResult"]): UcsResponse => ({
-  resolveResult: {
-    oneofKind: "resolveSuccess",
-    resolveSuccess: {
-      configuration: {
-        configurationAssignmentId: "assignment-1",
-        fetchTimeMillis: "1734400000123",
-        policySnapshotId: "0",
-        assignedValues: [
-          { propertyId: { scope: "ios-feature-x", name: "enabled" }, metadata: { policyId: "7", externalRealm: "", externalRealmId: "0" }, structuredValue: { oneofKind: "boolValue", boolValue: { value: false } } },
-          { propertyId: { scope: "ios-feature-y", name: "limit" }, structuredValue: { oneofKind: "intValue", intValue: { value: 0 } } },
-          { propertyId: { scope: "ios-feature-z", name: "mode" }, structuredValue: { oneofKind: "enumValue", enumValue: { value: "CONTROL" } } },
-        ],
-      },
-    },
-  },
-  accountAttributesResult: attributes,
-  fetchTimeMillis: "1734400000456",
-});
-
-const attributesSuccess = (): UcsResponse["accountAttributesResult"] => ({
-  oneofKind: "accountAttributesSuccess",
-  accountAttributesSuccess: { accountAttributes: freeAccountAttributes() },
-});
-
-const customize = (attributes = attributesSuccess()) => UcsResponseWrapper.create({ result: { oneofKind: "success", success: ucsResponse(attributes) } });
-
-const bootstrap = (attributes = attributesSuccess()) =>
-  BootstrapResponse.create({
-    ucsResponse: { oneofKind: "ucsResponseV0", ucsResponseV0: { result: { oneofKind: "success", success: { customization: customize(attributes) } } } },
-    trialsFacadeResponse: { oneofKind: "trialsFacadeResponseV1", trialsFacadeResponseV1: { result: { oneofKind: "success", success: { field1: 0 } } } },
-  });
-
-const attributesError = (): UcsResponse["accountAttributesResult"] => ({ oneofKind: "accountAttributesError", accountAttributesError: { errorCode: 500, errorMessage: "unavailable" } });
-
 /** Free-account attributes as the nebula endpoint returns them: the map on its own, with keys the Premium set does not touch. */
 const nebula = () =>
   AccountAttributesResponse.create({
@@ -79,18 +44,11 @@ const compressedFrame = (message: Uint8Array) => {
 };
 
 const out: Record<string, string> = {
-  bootstrap: hex(BootstrapResponse.toBinary(bootstrap())),
-  bootstrapWithUnknown: hex(withUnknownField(BootstrapResponse.toBinary(bootstrap()), 9, "server-only field")),
-  bootstrapAttributesError: hex(BootstrapResponse.toBinary(bootstrap(attributesError()))),
-  bootstrapUcsError: hex(BootstrapResponse.toBinary(BootstrapResponse.create({ ucsResponse: { oneofKind: "ucsResponseV0", ucsResponseV0: { result: { oneofKind: "error", error: { errorCode: 1, message: "x", logId: "l" } } } } }))),
-  customize: hex(UcsResponseWrapper.toBinary(customize())),
-  customizeEmptyAttributes: hex(UcsResponseWrapper.toBinary(customize({ oneofKind: "accountAttributesSuccess", accountAttributesSuccess: { accountAttributes: {} } }))),
-  nebula: hex(AccountAttributesResponse.toBinary(nebula())),
-  nebulaEmpty: "",
+  nebula: hex(withUnknownField(AccountAttributesResponse.toBinary(nebula()), 9, "server-only field")),
+  nebulaNoAttributes: hex(AccountAttributesResponse.toBinary(AccountAttributesResponse.create())),
   planRow: hex(withUnknownField(PremiumPlanRow.toBinary(freePlanRow()), 20, "server-only field")),
   badge: hex(freeBadge()),
   badgeFramed: hex(wrapGrpcBody(freeBadge(), true)),
   badgeCompressed: hex(compressedFrame(freeBadge())),
-  customizeError: hex(UcsResponseWrapper.toBinary(UcsResponseWrapper.create({ result: { oneofKind: "error", error: { errorCode: 403 } } }))),
 };
 console.log(JSON.stringify(out));

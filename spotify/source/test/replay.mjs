@@ -1,6 +1,6 @@
 // Replays device samples saved by the dev server (samples/*.json) through a script and compares
-// with what the device produced. Default: the current dist build. Pass ../upstream to check upstream instead.
-// Usage: npm run replay [-- ../upstream]
+// with what the device produced. Default: the current dist build. Pass another directory, such as ../release, to check that build.
+// Usage: npm run replay [-- <script dir>]
 import fs from "node:fs";
 import { compareWithReport, parseReport, scriptPath } from "./sandbox.mjs";
 

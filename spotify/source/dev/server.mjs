@@ -1,13 +1,12 @@
 // Real-device dev server. See README "Real-device testing".
-//   - Rebuilds dist/spotify.{request,response}.js on every source change.
-//   - Serves the dev module, the loaders and the latest bundles to Surge.
-//   - Receives one report per script run, prints a summary line, saves it to samples/,
-//     and replays it through the upstream script to check the result is the same.
+//   - Rebuilds dist/spotify.response.js on every source change.
+//   - Serves the dev module, the loader and the latest bundle to Surge.
+//   - Receives one report per script run, prints a summary line and saves it to samples/.
 import esbuild from "esbuild";
 import fs from "node:fs";
 import http from "node:http";
 import { bundleOptions, SCRIPT_NAMES } from "../build.mjs";
-import { compareWithReport, parseReport, scriptPath, UPSTREAM_DIR } from "../test/sandbox.mjs";
+import { parseReport } from "../test/sandbox.mjs";
 import { lanAddress } from "./lan.mjs";
 
 const PORT = Number(process.env.PORT ?? 8788);
@@ -20,7 +19,6 @@ const MODULE_TEMPLATE = fs.readFileSync(new URL("./Spotify.Dev.sgmodule", import
 const color = (code) => (text) => `\x1b[${code}m${text}\x1b[0m`;
 const red = color(31);
 const green = color(32);
-const yellow = color(33);
 const dim = color(2);
 
 function timestamp() {
@@ -42,7 +40,6 @@ function endpointOf(report) {
 
 function describeOutcome(report) {
   const { result } = report;
-  if (result?.url) return result.url === report.url ? "url unchanged" : "url rewritten";
   if (result?.body) return `modified ${kilobytes(report.body)} -> ${kilobytes(result.body)}`;
   return "passthrough";
 }
@@ -61,21 +58,13 @@ function saveSample(report, text) {
 
 function handleReport(text) {
   const report = parseReport(text);
-  const sampleFile = saveSample(report, text);
-  const comparison = compareWithReport(scriptPath(UPSTREAM_DIR, report.kind), report);
-
-  const verdict = comparison.same ? green("upstream=same") : yellow("upstream=DIFF");
-  const fields = [dim(timestamp()), report.kind.padEnd(8), endpointOf(report).padEnd(34), `${report.executionMs}ms`.padStart(6), describeOutcome(report).padEnd(30), verdict];
+  saveSample(report, text);
+  const fields = [dim(timestamp()), report.kind.padEnd(8), endpointOf(report).padEnd(34), `${report.executionMs}ms`.padStart(6), describeOutcome(report)];
   console.log(fields.join("  "));
 
   if (report.error) console.log(red(`  error: ${report.error}`));
   for (const line of report.logs ?? []) console.log(dim(`  log: ${line}`));
   if (report.notification) console.log(dim(`  notify: ${report.notification.join(" | ")}`));
-  if (!comparison.same) {
-    console.log(dim(`  sample: ${sampleFile}`));
-    console.log(dim(`  upstream: ${comparison.localResult.slice(0, 200)}`));
-    console.log(dim(`  device:   ${comparison.deviceResult.slice(0, 200)}`));
-  }
 }
 
 function send(response, status, contentType, body) {
@@ -85,8 +74,8 @@ function send(response, status, contentType, body) {
 
 const routes = [
   [/^\/Spotify\.Dev\.sgmodule$/, () => ["text/plain; charset=utf-8", devModule()]],
-  [/^\/loader\/(request|response)\.js$/, (match) => ["application/javascript", loader(match[1])]],
-  [/^\/spotify\.(request|response)\.js$/, (match) => ["application/javascript", fs.readFileSync(`dist/spotify.${match[1]}.js`)]],
+  [/^\/loader\/(response)\.js$/, (match) => ["application/javascript", loader(match[1])]],
+  [/^\/spotify\.(response)\.js$/, (match) => ["application/javascript", fs.readFileSync(`dist/spotify.${match[1]}.js`)]],
 ];
 
 const server = http.createServer((request, response) => {
@@ -131,5 +120,5 @@ for (const name of SCRIPT_NAMES) {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Dev server: ${ORIGIN}`);
-  console.log(`Install in Surge: ${ORIGIN}/Spotify.Dev.sgmodule (disable the upstream Spotify module first)`);
+  console.log(`Install in Surge: ${ORIGIN}/Spotify.Dev.sgmodule (disable any other Spotify module first)`);
 });

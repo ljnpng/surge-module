@@ -14,7 +14,7 @@ What the current Spotify iOS app (December 2026, free account) sends over HTTP, 
 
 Called on every cold start. It replaces the old `bootstrap/v1/bootstrap` and `user-customization-service/v1/customize`, which the app no longer calls. Without the header deletion it is `304` except on the first load after login.
 
-The body is `AccountAttributesResponse` from `spotify/source/proto/spotify/ucs.proto`: repeated field 1 map entries `{1: key, 2: {2: bool | 3: int64 | 4: string}}`, 185 entries for a free account. Free values include `type=free`, `ads=true`, `on-demand=false`, `shuffle=true`, `smart-shuffle=FORCED`, `player-license=mft`, `name="Spotify Free"`.
+The body is `AccountAttributesResponse` from `spotify/source/proto/spotify/nebula.proto`: repeated field 1 map entries `{1: key, 2: {2: bool | 3: int64 | 4: string}}`, 185 entries for a free account. Free values include `type=free`, `ads=true`, `on-demand=false`, `shuffle=true`, `smart-shuffle=FORCED`, `player-license=mft`, `name="Spotify Free"`.
 
 Rewriting it with the Premium set in `src/response/premium-attributes.ts` removes the Premium tab and allows playing a chosen track on album pages. It does not remove the "Limited ads" labels on Home cards or the "Advertisement" card in Search.
 

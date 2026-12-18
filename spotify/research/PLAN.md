@@ -14,7 +14,7 @@ For one endpoint the loop is:
 
 1. Find it. If the behavior shows on screen, capture the flow that shows it (`npm run capture -- --dir <name>`), then search the bodies for the visible text or attribute names with `npm run find`. A cold start does not refresh ETag-cached endpoints. If a value never appears, check for a `304` on a cold start before suspecting a non-HTTP channel.
 2. Decode it with `npm run decode -- <capture file>` (protobuf through `protoc --decode_raw`, JSON pretty-printed).
-3. Implement the smallest rewrite in `spotify/source`: a minimal `.proto`, a route in `src/response/index.ts`, the URL in the response pattern of `dev/Spotify.Dev.sgmodule`, and a header deletion if the endpoint answers `304`. Add a scenario with a synthetic fixture to `test/`. Never commit captured bodies.
+3. Implement the smallest rewrite in `spotify/source`: a minimal `.proto`, a route in `src/response/index.ts`, the URL in the response pattern of `dev/Spotify.Dev.sgmodule`, and a header deletion if the endpoint answers `304`. Add a scenario with a synthetic fixture to `test/`. Never commit captured bodies. Run `npm test`, then `npm run replay`, which replays the device samples in `source/samples/` through the new build without a phone and catches regressions on real bodies.
 4. Verify on the phone: `npm run dev`, update `Spotify Enhance (Dev)` in Surge if the module text changed, kill and reopen Spotify, check the screen and the dev server line for the endpoint.
 5. Record the endpoint in `endpoints.md` and the item status below. Commit.
 
@@ -29,7 +29,7 @@ For one endpoint the loop is:
 
 1. **Account attributes** (`nebula`). Done: Premium tab gone, chosen tracks play on album pages.
 2. **Your plan row and page** (`pam-view-service`). Row done: it shows Spotify Premium. The page behind it (`subscription-view-service/v1/getpage`) still errors, because the server sends an empty page for a free account.
-3. **Remove dead code.** The request script (`artistview`, `album-entity-view`) and the `bootstrap` and `customize` routes target endpoints the app no longer calls. Remove them, and replace the upstream differential test with scenario tests on the live routes.
+3. **Remove dead code.** Done: the module has only the response script, with the nebula and `pam-view-service` routes, covered by scenario tests on synthetic fixtures.
 4. **Ad labels and ad cards.** "Limited ads" labels on Home cards, the "Advertisement" card in Search, the ad card in Liked Songs, and the sponsored card in Now Playing. Find the flag behind each and either rewrite it or reject the pure ad endpoints (`ads/v3/ads`, `ad-logic/prefetch`, `sponsoredplaylist`).
 5. **Remaining upsell surfaces.** Shuffle-toggle upsell sheet, `premium-destination-badge`, `pendragon` in-app messages.
 6. **Audio ads and skip limits.** Needs long playback; deferred.

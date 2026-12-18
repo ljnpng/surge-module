@@ -1,0 +1,17 @@
+// Recovered from the protobufjs JSON schema embedded in app2smile's spotify-proto.js.
+syntax = "proto3";
+
+package spotify;
+
+// GET /nebula/v1/configuration/attributes
+message AccountAttributesResponse {
+  map<string, AccountAttribute> account_attributes = 1;
+}
+
+message AccountAttribute {
+  oneof value {
+    bool bool_value = 2;
+    int64 long_value = 3;
+    string string_value = 4;
+  }
+}
