@@ -1,6 +1,7 @@
 // Decodes patched bodies so scenarios can check named fields.
 import { BrowsePage } from "../src/gen/spotify/browse";
 import { ScrollPage } from "../src/gen/spotify/scroll";
+import { SubscriptionPage } from "../src/gen/spotify/subscription";
 import { PremiumPlanRow, YourPremiumBadge } from "../src/gen/spotify/pam";
 import { unwrapGrpcBody } from "../src/shared/grpc";
 import { AccountAttributesResponse, type AccountAttribute } from "../src/gen/spotify/nebula";
@@ -53,4 +54,11 @@ export function scrollFields(hex: string): { sections: string[]; unknownBytes: n
   const page = ScrollPage.fromBinary(bytes);
   const sections = (page.content?.sections ?? []).map((section) => section.header?.uri?.replace("spotify:section:", "") ?? "");
   return { sections, unknownBytes: bytes.length - ScrollPage.toBinary(page, { writeUnknownFields: false }).length };
+}
+
+/** Title and section footers of a subscription-view-service page body. */
+export function subscriptionPageFields(hex: string): { title?: string; footers: string[] } {
+  const page = SubscriptionPage.fromBinary(Buffer.from(hex, "hex"));
+  const footers = (page.content?.sections ?? []).map((section) => section.body?.footerHtml ?? "");
+  return { title: page.title, footers };
 }

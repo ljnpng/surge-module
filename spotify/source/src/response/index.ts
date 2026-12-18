@@ -1,5 +1,5 @@
 // spotify.response.js: decodes the nebula account attributes response, replaces the attributes
-// with Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row and removes
+// with Premium ones, and re-encodes. It also renames the plan in the side menu's "Your plan" row, fills the empty page behind it, and removes
 // the ad cards from the Search tab and the Now Playing view.
 import "../shared/text-encoding";
 import type { IMessageType } from "@protobuf-ts/runtime";
@@ -9,6 +9,7 @@ import { removeBrowseAds } from "./browse-ads";
 import { removeScrollAds } from "./scroll-ads";
 import { applyPremiumAttributes } from "./premium-attributes";
 import { patchPremiumPlanRow, patchYourPremiumBadge } from "./premium-plan";
+import { fillPremiumPlanPage } from "./premium-plan-page";
 
 const HTTP_OK = 200;
 
@@ -56,6 +57,7 @@ const ROUTES: Route[] = [
   attributesRoute(nebulaRoute),
   { path: "pam-view-service/v1/GetPremiumPlanRow", method: "GET", patch: patchPremiumPlanRow },
   { path: "pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge", method: "POST", patch: patchYourPremiumBadge },
+  { path: "subscription-view-service/v1/getpage", method: "POST", patch: fillPremiumPlanPage },
   { path: "browsita/v1/browse", method: "GET", patch: removeBrowseAds },
   { path: "scrollsita/v1/scroll/", method: "GET", patch: removeScrollAds },
 ];
@@ -63,7 +65,7 @@ const ROUTES: Route[] = [
 function main(): void {
   const { url, method } = env.request;
   const response = env.response;
-  if (response?.status !== HTTP_OK || response.body == null) return env.exit();
+  if (response?.status !== HTTP_OK) return env.exit();
 
   const route = ROUTES.find((candidate) => url.includes(candidate.path));
   if (!route || method !== route.method) {
@@ -71,7 +73,8 @@ function main(): void {
     return env.exit();
   }
 
-  const patched = route.patch(response.body);
+  // Surge leaves the body out when the server sends none, as subscription-view-service does for an empty page.
+  const patched = route.patch(response.body ?? new Uint8Array());
   if (!patched) return env.exit();
   env.doneWithBody(patched);
 }

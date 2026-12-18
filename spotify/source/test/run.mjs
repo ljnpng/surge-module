@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { describeResult, runScript, scriptPath } from "./sandbox.mjs";
 
 const require = createRequire(import.meta.url);
-const { browseFields, nebulaFields, planFields, scrollFields } = require("../dist/test/inspect.cjs");
+const { browseFields, nebulaFields, planFields, scrollFields, subscriptionPageFields } = require("../dist/test/inspect.cjs");
 const [scriptDir = "dist"] = process.argv.slice(2);
 const fixtures = JSON.parse(fs.readFileSync(new URL("../dist/test/fixtures.json", import.meta.url)));
 
@@ -14,6 +14,7 @@ const GEW_SPCLIENT = "https://gew1-spclient.spotify.com:443/";
 const NEBULA = GEW_SPCLIENT + "nebula/v1/configuration/attributes";
 const PLAN_ROW = SPCLIENT + "pam-view-service/v1/GetPremiumPlanRow?locale=en";
 const BADGE = GEW_SPCLIENT + "pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge";
+const PLAN_PAGE = GEW_SPCLIENT + "subscription-view-service/v1/getpage";
 const BROWSE = SPCLIENT + "browsita/v1/browse?timezone=America/Chicago";
 const SCROLL = GEW_SPCLIENT + "scrollsita/v1/scroll/spotify:track:4EoJ151oQ5jY48z4RhSE96?is_tablet=false&timezone=America/Chicago";
 const PREMIUM_PLAN = { planName: "Spotify Premium", planColor: "#FFD2D7" };
@@ -35,6 +36,9 @@ const scenarios = [
   { name: "badge renamed, other fields kept", url: BADGE, method: "POST", body: "badge", plan: { ...PREMIUM_PLAN, planKind: 1, framed: false } },
   { name: "badge in a gRPC frame keeps it", url: BADGE, method: "POST", body: "badgeFramed", plan: { ...PREMIUM_PLAN, planKind: 1, framed: true } },
   { name: "badge in a compressed frame", url: BADGE, method: "POST", body: "badgeCompressed", expected: PASSTHROUGH },
+  { name: "empty Your plan page gets a Premium page", url: PLAN_PAGE, method: "POST", body: "emptyPlanPage", planPage: { title: "Your plan", footers: ["Spotify Premium<br /><br />Premium Individual: ad-free music listening, play songs in any order, and download to listen offline."] } },
+  { name: "Your plan page body left out by Surge", url: PLAN_PAGE, method: "POST", body: null, planPage: { title: "Your plan" } },
+  { name: "account page the server filled", url: PLAN_PAGE, method: "POST", body: "plansPage", expected: PASSTHROUGH },
   { name: "browse page loses its ad card, keeps the rest", url: BROWSE, method: "GET", body: "browseWithAd", browse: { sections: ["shortcuts", "discover"], unknownBytes: 21 } },
   { name: "browse page without an ad card", url: BROWSE, method: "GET", body: "browseWithoutAd", expected: PASSTHROUGH },
   { name: "Now Playing loses its ad card, keeps the rest", url: SCROLL, method: "GET", body: "scrollWithAd", scroll: { sections: ["lyrics", "artist"], unknownBytes: 9 } },
@@ -56,6 +60,7 @@ function check(scenario, result) {
   if (scenario.plan) return mismatches(planFields(scenario.url, hex), scenario.plan);
   if (scenario.browse) return mismatches(browseFields(hex), scenario.browse);
   if (scenario.scroll) return mismatches(scrollFields(hex), scenario.scroll);
+  if (scenario.planPage) return mismatches(subscriptionPageFields(hex), scenario.planPage);
 
   const { attributes, unknownBytes } = nebulaFields(hex);
   const problems = mismatches(attributes, scenario.nebula.attributes);
@@ -65,7 +70,7 @@ function check(scenario, result) {
 
 let failures = 0;
 for (const scenario of scenarios) {
-  const body = Uint8Array.from(Buffer.from(fixtures[scenario.body], "hex"));
+  const body = scenario.body === null ? undefined : Uint8Array.from(Buffer.from(fixtures[scenario.body], "hex"));
   const outcome = runScript(scriptPath(scriptDir, "response"), { kind: "response", url: scenario.url, method: scenario.method, status: scenario.status, body, now: scenario.now ?? DEFAULT_NOW });
   if (process.env.DEBUG) outcome.logs.forEach((line) => console.error("[log]", line));
 

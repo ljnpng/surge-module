@@ -6,7 +6,7 @@
 http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/nebula\/v1\/configuration\/attributes$ header-del if-none-match
 
 [Script]
-spotify.response = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(nebula\/v1\/configuration\/attributes|pam-view-service\/v1\/GetPremiumPlanRow|pam-view-service\/spotify\.pam\.v2\.PamViewService\/GetYourPremiumBadge|browsita\/v1\/browse|scrollsita\/v1\/scroll\/[^?\/]+)(\?|$),requires-body=1,binary-body-mode=1,max-size=0,script-path=__DEV_ORIGIN__/loader/response.js
+spotify.response = type=http-response,pattern=^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(nebula\/v1\/configuration\/attributes|pam-view-service\/v1\/GetPremiumPlanRow|pam-view-service\/spotify\.pam\.v2\.PamViewService\/GetYourPremiumBadge|subscription-view-service\/v1\/getpage|browsita\/v1\/browse|scrollsita\/v1\/scroll\/[^?\/]+)(\?|$),requires-body=1,binary-body-mode=1,max-size=0,script-path=__DEV_ORIGIN__/loader/response.js
 
 [MITM]
 hostname = %APPEND% spclient.wg.spotify.com, *spclient.spotify.com

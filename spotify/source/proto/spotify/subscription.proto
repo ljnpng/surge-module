@@ -1,0 +1,29 @@
+// Account pages from subscription-view-service, recovered from the "spotify:account-management:available-plans"
+// page of a free account (December 2026). Only the fields the module writes are declared.
+syntax = "proto3";
+
+package spotify;
+
+// POST /subscription-view-service/v1/getpage. The response is served as application/grpc, but its body is
+// plain protobuf without a gRPC frame.
+message SubscriptionPage {
+  optional string title = 1;
+  SubscriptionPageContent content = 3;
+}
+
+message SubscriptionPageContent {
+  repeated SubscriptionSection sections = 1;
+}
+
+message SubscriptionSection {
+  optional string title = 1;
+  SubscriptionSectionBody body = 2;
+  // "plans" on the available-plans page.
+  optional string id = 3;
+}
+
+message SubscriptionSectionBody {
+  // Plan cards (field 3) with price, benefits and a plan-change button are not drawn by iOS app 9.2.0.
+  // The page shows only this footer, an HTML string with <a> and <br /> tags.
+  optional string footer_html = 4;
+}
