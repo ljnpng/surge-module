@@ -13,7 +13,8 @@
     "capture": "node dev/capture.mjs",
     "inventory": "node dev/inventory.mjs",
     "find": "node dev/find.mjs",
-    "decode": "node dev/decode.mjs"
+    "decode": "node dev/decode.mjs",
+    "try": "node dev/try.mjs"
   },
   "devDependencies": {
     "@protobuf-ts/plugin": "^2.11.1",
