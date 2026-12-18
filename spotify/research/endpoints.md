@@ -43,7 +43,8 @@ Not solved. Facts so far:
 
 - The "Limited ads" label is not text in any response; the app renders it from a flag. The matches for "limited" and "sponsored" in `casita/v1/home` are podcast descriptions.
 - Ad-related endpoints seen with a free account: `ad-logic/prefetch`, `ad-logic/v3/config`, `ads/v3/ads?slots=...`, `sponsoredplaylist/v1/sponsored`, `capping-api`, `merch-npv-service/v1/merch`.
-- `ads/v3/ads` slots seen: `marquee` and `preroll` (always a 22-byte empty answer in captures), `embedded-playlist` (about 22 KB, the Liked Songs and playlist ad card) and `embedded-npv` (about 25 KB, the Now Playing sponsored card). `ad-logic/prefetch` with slot `stream` carries the audio ads.
+- `ads/v3/ads` is a `POST` with a JSON body (slot list, targeting, client ad state) and answers JSON with `cache-control: no-store`. Slots seen: `marquee` and `preroll` (always the 22-byte empty answer `{"pod":{"<slot>":[]}}`), `embedded-playlist` (about 22 KB, the Liked Songs and playlist ad card) and `embedded-npv` (about 25 KB, the Now Playing sponsored card). `ad-logic/prefetch` with slot `stream` carries the audio ads.
+- The Liked Songs and playlist ad card needs no rewrite. With the Premium account attributes applied, the client never requests the `embedded-playlist` slot, so the card does not appear in Liked Songs or other playlists, also while a track plays. A free account requests it on every visit to Liked Songs. The client still requests `slots=marquee`, which the server answers empty.
 - In free-account captures, audio ad breaks, an ad card in Liked Songs and a sponsored card in the Now Playing view appeared (screenshots in `captures/p2-screenshots/`). `captures/p5-ads-premium-attrs/` has the same flows with Premium attributes.
 
 ## Other endpoints
