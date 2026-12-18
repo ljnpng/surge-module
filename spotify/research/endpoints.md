@@ -37,13 +37,21 @@ Solved. The Search tab's browse page (`application/x-protobuf`, schema in `spoti
 
 The response has `cache-control: private, max-age=300`, and the app keeps serving its cached copy across cold starts, so a module change can take several minutes and relaunches to show. The ad is not on every fetch; when the server sends the page without it, the script passes it through.
 
+### Now Playing sponsored card: `GET spclient.wg.spotify.com/scrollsita/v1/scroll/<track uri>?...`
+
+Solved. The sections below the player in the Now Playing view (lyrics preview, live events, About the artist, credits, Explore, Merch) come from this page (`application/x-protobuf`, schema in `spotify/source/proto/spotify/scroll.proto`). It has the same shape as the browse page: `{1: {repeated 1: section}, 2: {page id}}`, with the section header in field 23 (`1: "spotify:section:<id>"`) and one content field per section. Field 30 is the sponsored card: advertiser name, button label ("Learn more"), click-through URL, images, headline, and tracking events, with ad format `npv-scroll-display` and slot `npv-scroll`. Every capture has it, free or with Premium attributes, and it is about 23 KB of the 24 KB page. With Premium attributes the client sends no `ads/v3/ads?slots=embedded-npv` request (only `preroll` and `marquee`), yet the card still shows from this inline section, so the module drops every section with field 30.
+
+The response has `cache-control: private, max-age=600` per track. To see a module change, play a track whose page was not fetched in the last ten minutes.
+
+`merch-npv-service/v1/merch/track/<id>` (JSON) is the artist's own store section ("Merch", products on `shop.spotify.com`, "Go to store"). It is not marked as an ad, so the module leaves it.
+
 ### Other ad surfaces
 
 Not solved. Facts so far:
 
 - The "Limited ads" label is not text in any response; the app renders it from a flag. The matches for "limited" and "sponsored" in `casita/v1/home` are podcast descriptions.
-- Ad-related endpoints seen with a free account: `ad-logic/prefetch`, `ad-logic/v3/config`, `ads/v3/ads?slots=...`, `sponsoredplaylist/v1/sponsored`, `capping-api`, `merch-npv-service/v1/merch`.
-- `ads/v3/ads` is a `POST` with a JSON body (slot list, targeting, client ad state) and answers JSON with `cache-control: no-store`. Slots seen: `marquee` and `preroll` (always the 22-byte empty answer `{"pod":{"<slot>":[]}}`), `embedded-playlist` (about 22 KB, the Liked Songs and playlist ad card) and `embedded-npv` (about 25 KB, the Now Playing sponsored card). `ad-logic/prefetch` with slot `stream` carries the audio ads.
+- Ad-related endpoints seen with a free account: `ad-logic/prefetch`, `ad-logic/v3/config`, `ads/v3/ads?slots=...`, `sponsoredplaylist/v1/sponsored`, `capping-api`.
+- `ads/v3/ads` is a `POST` with a JSON body (slot list, targeting, client ad state) and answers JSON with `cache-control: no-store`. Slots seen: `marquee` and `preroll` (always the 22-byte empty answer `{"pod":{"<slot>":[]}}`), `embedded-playlist` (about 22 KB, the Liked Songs and playlist ad card) and `embedded-npv` (about 25 KB, requested by a free account in Now Playing; with Premium attributes it is not requested, and the Now Playing card comes from `scrollsita` instead, see above). `ad-logic/prefetch` with slot `stream` carries the audio ads.
 - The Liked Songs and playlist ad card needs no rewrite. With the Premium account attributes applied, the client never requests the `embedded-playlist` slot, so the card does not appear in Liked Songs or other playlists, also while a track plays. A free account requests it on every visit to Liked Songs. The client still requests `slots=marquee`, which the server answers empty.
 - In free-account captures, audio ad breaks, an ad card in Liked Songs and a sponsored card in the Now Playing view appeared (screenshots in `captures/p2-screenshots/`). `captures/p5-ads-premium-attrs/` has the same flows with Premium attributes.
 

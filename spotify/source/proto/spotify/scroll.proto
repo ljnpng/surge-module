@@ -1,0 +1,25 @@
+// The Now Playing view's scrolling sections, recovered from captures (December 2026).
+// Only the fields the module reads are declared; the rest survive as unknown fields.
+syntax = "proto3";
+
+package spotify;
+
+// GET spclient.wg.spotify.com/scrollsita/v1/scroll/<track uri>, plain protobuf.
+message ScrollPage {
+  ScrollSections content = 1;
+}
+
+message ScrollSections {
+  repeated ScrollSection sections = 1;
+}
+
+message ScrollSection {
+  ScrollSectionHeader header = 23;
+  // The sponsored card, served with ad format "npv-scroll-display" whatever the account attributes say.
+  optional bytes sponsored_card = 30;
+}
+
+message ScrollSectionHeader {
+  // spotify:section:<id>
+  optional string uri = 1;
+}

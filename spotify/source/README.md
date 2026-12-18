@@ -8,6 +8,7 @@ A Surge module that makes the current Spotify iOS app behave like a Premium acco
 App ── spclient …/nebula/v1/configuration/attributes (GET) ──► spotify.response.js  (Premium account attributes)
 App ── spclient …/pam-view-service/… (plan row and badge) ────► spotify.response.js  (Spotify Premium plan name)
 App ── spclient …/browsita/v1/browse (Search tab page) ──────► spotify.response.js  (ad section removed)
+App ── spclient …/scrollsita/v1/scroll/<track> (Now Playing) ─► spotify.response.js  (sponsored card removed)
 ```
 
 The client decides most Premium behavior locally from its account attributes. It loads them with `GET nebula/v1/configuration/attributes` on every cold start; the body is an `AccountAttributesResponse`, the attribute map on its own. `src/response/index.ts` routes each response by path and method, and `src/response/premium-attributes.ts` overwrites the map with Premium values: no ads, on-demand playback, no forced shuffle, no upsell tab, and a subscription end date one month from now. Attributes the Premium set does not name keep their server values, and fields the schema does not declare survive re-encoding. A response without attributes passes through unchanged. Audio quality cannot be set to Very High, because the streaming servers check the real subscription.
@@ -16,7 +17,7 @@ With Premium attributes the side menu shows a "Your plan" row, whose label comes
 
 The module's header rewrite removes `If-None-Match` from nebula requests. The client caches this response by ETag, so without the rewrite the server answers `304 Not Modified` with no body, and the script only sees a body on the first load after login.
 
-The Search tab's ad card comes inside the browse page (`GET browsita/v1/browse`), which the server builds from the real subscription. `src/response/browse-ads.ts` drops every section that carries an ad (field 6) and passes a page without one through unchanged.
+The Search tab's ad card comes inside the browse page (`GET browsita/v1/browse`), which the server builds from the real subscription. `src/response/browse-ads.ts` drops every section that carries an ad (field 6) and passes a page without one through unchanged. The Now Playing view's sponsored card comes the same way inside `GET scrollsita/v1/scroll/<track uri>`, and `src/response/scroll-ads.ts` drops every section with field 30. An ad card can arrive inline in a page response even when the client sends no `ads/v3/ads` request for its slot, so check the page that renders the view, not only the ad endpoints.
 
 ## Layout
 
@@ -39,7 +40,7 @@ npm run release # writes the minified script and the installable module to ../re
 
 `test/run.mjs` runs the built script in a Node `vm` sandbox (`test/sandbox.mjs`) with stubbed Surge globals and a frozen `Date`, one scenario per business rule. Bodies are synthetic: `test/fixtures.ts` builds them with the generated protobuf types, and `test/inspect.ts` decodes patched bodies so a scenario can check named fields. Never commit captured bodies as fixtures. `node test/run.mjs ../release` runs the same scenarios on the minified build.
 
-Before writing a route, run the new build on the real bodies in the captures through `test/sandbox.mjs` (`runScript`) and compare section or field counts before and after; this catches schema mistakes that synthetic fixtures cannot. To cover a new route, add a body builder to the `out` map in `test/fixtures.ts`, a decoder to `test/inspect.ts` if the route has a new message type, and a scenario to `test/run.mjs` that lists the fields the patch must set or keep. Append a field the schema does not declare (`withUnknownField`) to check that it survives; the expected unknown-byte count includes the tag, so a field number above 15 adds one byte.
+Before writing a route, check in every capture of the endpoint whether it has the field you plan to act on. Count a marker such as an ad format string in the full body, because a `decode` printout trimmed by indentation shows nested messages as empty. Then run the new build on the real bodies in the captures through `test/sandbox.mjs` (`runScript`) and compare section or field counts before and after; this catches schema mistakes that synthetic fixtures cannot. To cover a new route, add a body builder to the `out` map in `test/fixtures.ts`, a decoder to `test/inspect.ts` if the route has a new message type, and a scenario to `test/run.mjs` that lists the fields the patch must set or keep. Append a field the schema does not declare (`withUnknownField`) to check that it survives; the expected unknown-byte count includes the tag, so a field number above 15 adds one byte.
 
 `src/gen/` and `dist/` are generated and git-ignored. After deleting or renaming a `.proto` file or a build entry, delete `src/gen/` and the stale `dist/` files, because the build only adds and overwrites.
 

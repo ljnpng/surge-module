@@ -1,6 +1,7 @@
 // Builds synthetic protobuf bodies for the scenario tests. Prints JSON {name: hex}.
 import { BinaryWriter, WireType } from "@protobuf-ts/runtime";
 import { BrowsePage, type BrowseSection } from "../src/gen/spotify/browse";
+import { ScrollPage, type ScrollSection } from "../src/gen/spotify/scroll";
 import { PremiumPlanRow, YourPremiumBadge } from "../src/gen/spotify/pam";
 import { AccountAttributesResponse, type AccountAttribute } from "../src/gen/spotify/nebula";
 import { wrapGrpcBody } from "../src/shared/grpc";
@@ -51,6 +52,13 @@ const browsePage = (withAd: boolean) => {
   return withUnknownField(BrowsePage.toBinary(BrowsePage.create({ content: { sections } })), 2, "spotify:page:browse");
 };
 
+/** A Now Playing scroll page: lyrics, an optional sponsored card and the artist section. */
+const scrollPage = (withAd: boolean) => {
+  const section = (id: string, extra: Partial<ScrollSection> = {}): ScrollSection => ({ header: { uri: `spotify:section:${id}` }, ...extra });
+  const sections = [section("lyrics"), ...(withAd ? [section("ad", { sponsoredCard: new TextEncoder().encode("Brand • Learn more") })] : []), section("artist")];
+  return withUnknownField(ScrollPage.toBinary(ScrollPage.create({ content: { sections } })), 2, "page-id");
+};
+
 const out: Record<string, string> = {
   nebula: hex(withUnknownField(AccountAttributesResponse.toBinary(nebula()), 9, "server-only field")),
   nebulaNoAttributes: hex(AccountAttributesResponse.toBinary(AccountAttributesResponse.create())),
@@ -60,5 +68,7 @@ const out: Record<string, string> = {
   badgeCompressed: hex(compressedFrame(freeBadge())),
   browseWithAd: hex(browsePage(true)),
   browseWithoutAd: hex(browsePage(false)),
+  scrollWithAd: hex(scrollPage(true)),
+  scrollWithoutAd: hex(scrollPage(false)),
 };
 console.log(JSON.stringify(out));
