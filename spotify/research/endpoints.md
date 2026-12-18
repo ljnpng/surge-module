@@ -1,0 +1,46 @@
+# Spotify endpoints
+
+What the current Spotify iOS app (December 2026, free account) sends over HTTP, as far as it matters for the module. Raw captures are in `captures/` (git-ignored). Use `npm run find` and `npm run decode` in `spotify/source` to look inside them.
+
+## Traffic
+
+- Almost all API traffic goes to `gue1-spclient.spotify.com:443`; `spclient.wg.spotify.com` serves little (`identity/v3/user/username/*`, `manifests/v10/*`). The region prefix (`gue1`) can differ, so patterns match `*-spclient.spotify.com` and `spclient.wg.spotify.com`.
+- Surge blocks QUIC for these hosts, so everything falls back to HTTPS over TCP and MITM can decrypt it.
+- Do not decrypt `login5.spotify.com`, `accounts.spotify.com`, the dealer WebSocket (`*-dealer.*.spotify.com`) or the access point. Decrypting the dealer breaks its WebSocket. In a module, `-host` exclusions only work with `%INSERT%`, because Surge applies them only when they come before a matching wildcard.
+- Scripts see request and response bodies already decompressed (gzip, brotli). Most bodies are protobuf. Services under `/<package>.<Service>/<Method>` answer `application/grpc`, but the bodies Surge hands to scripts carry no gRPC frame header. `ad-logic/*` and `ads/v3/ads` send JSON labelled `application/x-www-form-urlencoded` and answer JSON.
+- Several endpoints use ETags. On a cold start the app sends `If-None-Match` and gets `304` with no body, so a response script never sees data. Deleting the header with `[Header Rewrite] http-request <pattern> header-del if-none-match` forces a full `200` on every cold start.
+
+## Account attributes: `GET nebula/v1/configuration/attributes`
+
+Called on every cold start. It replaces the old `bootstrap/v1/bootstrap` and `user-customization-service/v1/customize`, which the app no longer calls. Without the header deletion it is `304` except on the first load after login.
+
+The body is `AccountAttributesResponse` from `spotify/source/proto/spotify/ucs.proto`: repeated field 1 map entries `{1: key, 2: {2: bool | 3: int64 | 4: string}}`, 185 entries for a free account. Free values include `type=free`, `ads=true`, `on-demand=false`, `shuffle=true`, `smart-shuffle=FORCED`, `player-license=mft`, `name="Spotify Free"`.
+
+Rewriting it with the Premium set in `src/response/premium-attributes.ts` removes the Premium tab and allows playing a chosen track on album pages. It does not remove the "Limited ads" labels on Home cards or the "Advertisement" card in Search.
+
+Attributes in the real list that the Premium set does not touch yet: `ab-ad-player-targeting`, `ad-formats-preroll-video`, `ad-session-persistence`, `capping-bar-threshold`, `on-demand-trial`, `on-demand-trial-in-progress`, `ab-nft-navigation-menu`, `ab-navigation-menu`, `your-plan-menu-treatment`, `premium-mini`, `speed-control`, and the `Spotify.Feature.*` entries, whose values are base64 permission lists. Keys the Premium set adds that the real list lacks: `payments-initial-campaign`, `subscription-enddate`, `product-expiry`, `unrestricted`, `loudness-levels`, `com.spotify.madprops.*`.
+
+## Plan row and badge: `pam-view-service`
+
+- `GET pam-view-service/v1/GetPremiumPlanRow?locale=<lang>`, `application/protobuf`. The "Your plan" row in the side menu. Free: `3: "Spotify Free"`, `4: "#B3B3B3"`, `12 { 1: "See available plans" }`, `16: 1`, `18: "Spotify Free"`.
+- `POST pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge`, gRPC. Request `1: "yeet"`. Free: `1: "Spotify Free"`, `2: 1`, `3: "#B3B3B3"`.
+
+The row only appears when the attributes say Premium; with free attributes the side menu has no plan row. In app 9.2.0 the menu fetches only `GetYourPremiumBadge` when it opens, and the row label is that badge. The module rewrites both responses to `Spotify Premium` with color `#FFD2D7` and keeps `16` / `2` at 1, because the value for a paid plan is unknown; the row renders correctly with it.
+
+- `POST subscription-view-service/v1/getpage`, `application/x-protobuf` request, `application/grpc` response. Tapping the row sends `1: "spotify:account-management:your-premium"`. For a free account the server answers `200`, `grpc-status: 0` and an empty body, and the app shows "That didn't work right". The page cannot be rebuilt without a Premium sample of its layout, so it still errors.
+
+## Ads
+
+Not solved. Facts so far:
+
+- The "Limited ads" label is not text in any response; the app renders it from a flag. The matches for "limited" and "sponsored" in `casita/v1/home` are podcast descriptions.
+- Ad-related endpoints seen with a free account: `ad-logic/prefetch`, `ad-logic/v3/config`, `ads/v3/ads?slots=...`, `sponsoredplaylist/v1/sponsored`, `capping-api`, `merch-npv-service/v1/merch`.
+- In free-account captures, audio ad breaks, an ad card in Liked Songs and a sponsored card in the Now Playing view appeared (screenshots in `captures/p2-screenshots/`). `captures/p5-ads-premium-attrs/` has the same flows with Premium attributes.
+
+## Other endpoints
+
+- Artist pages: `playlist/v2/list/popular-release-segments-main-roles/artist_<id>/diff`, `affinity/v1/*` and batched `extended-metadata/v0/extended-metadata` POSTs. There is no `artistview/v1/artist` and no `album-entity-view/v2/album` any more.
+- Playback: `storage-resolve/v2/files/audio/interactive/*`, `playplay/v1/key/*`, `connect-state/v1/devices/<hex>` (PUT, about 13 KB of player state each way).
+- Login: `login5.spotify.com`, then `signup/public/v1` and `v2` on spclient. Logout calls `pushka-tokens/.../DeleteTokenService`.
+- Candidates for later work: `ondemand-selector/v2/select-ondemand-set`, `remote-config-resolver/v3/configuration`, `premium-destination-badge`, `premium-marketing/.../premiumdestination`, `trials-facade/start-trial`, `pendragon` `FetchMessage` (in-app messages), `v1/pses/screenconfig`.
+- Ignore: `gabo-receiver-service/v3/events` (telemetry), `collection/v2/delta`, `image-resolve`, `social-connect`, `device-capabilities`, `reachability_check`.

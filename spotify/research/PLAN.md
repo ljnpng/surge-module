@@ -1,0 +1,36 @@
+# Spotify research plan
+
+The app2smile Spotify module targets endpoints the current Spotify iOS app no longer calls. This plan rebuilds the module from the endpoints the app actually uses. Confirmed facts live in `endpoints.md`; this file holds the workflow and the backlog.
+
+## Priorities
+
+Prefer changes whose effect is visible quickly on the phone (a label, a tab, a menu row, a page). Defer work that needs long observation, such as waiting for audio ads.
+
+## Workflow
+
+Every backlog item, and every separable step inside one, gets a fresh agent with a narrow brief, so each context stays small. Agents run one at a time, because there is one test iPhone and only one `agent-device` session can own it. A stopped agent is never resumed; its follow-up gets a new agent.
+
+For one endpoint the loop is:
+
+1. Find it. If the behavior shows on screen, capture the flow that shows it (`npm run capture -- --dir <name>`), then search the bodies for the visible text or attribute names with `npm run find`. A cold start does not refresh ETag-cached endpoints. If a value never appears, check for a `304` on a cold start before suspecting a non-HTTP channel.
+2. Decode it with `npm run decode -- <capture file>` (protobuf through `protoc --decode_raw`, JSON pretty-printed).
+3. Implement the smallest rewrite in `spotify/source`: a minimal `.proto`, a route in `src/response/index.ts`, the URL in the response pattern of `dev/Spotify.Dev.sgmodule`, and a header deletion if the endpoint answers `304`. Add a scenario with a synthetic fixture to `test/`. Never commit captured bodies.
+4. Verify on the phone: `npm run dev`, update `Spotify Enhance (Dev)` in Surge if the module text changed, kill and reopen Spotify, check the screen and the dev server line for the endpoint.
+5. Record the endpoint in `endpoints.md` and the item status below. Commit.
+
+## Environment
+
+- Phone: `Nexus`, driven with `agent-device`. Surge procedures are in the repository `AGENTS.md`.
+- Spotify account: free tier, logged in with an emailed one-time code that arrives in the mailbox on the same phone. Agents may log out and back in; the address is in the agent brief. Never buy anything, start a trial or change account settings.
+- Surge modules on the phone: `Spotify Enhance (Dev)` (rewrites, served by `npm run dev` on port 8788) and `Spotify Capture (Research)` (pass-through capture, served by `npm run capture` on port 8789). Both can be enabled at once, but Surge runs only one response script per request, and the capture script wins: with both on, `nebula` was captured but not rewritten. To observe a rewritten flow, exclude its paths from the capture pattern for that run. While a module is enabled and its server is down, each matching request waits for the timeout and passes through. The `Spotify Enhance (Dev)` header deletions still apply, so Spotify then loads free attributes until the dev server runs again. The upstream `Spotify(>=iOS15)` module stays disabled.
+- Captures contain bearer tokens and account data. They stay in the git-ignored `captures/`.
+
+## Backlog
+
+1. **Account attributes** (`nebula`). Done: Premium tab gone, chosen tracks play on album pages.
+2. **Your plan row and page** (`pam-view-service`). Row done: it shows Spotify Premium. The page behind it (`subscription-view-service/v1/getpage`) still errors, because the server sends an empty page for a free account.
+3. **Remove dead code.** The request script (`artistview`, `album-entity-view`) and the `bootstrap` and `customize` routes target endpoints the app no longer calls. Remove them, and replace the upstream differential test with scenario tests on the live routes.
+4. **Ad labels and ad cards.** "Limited ads" labels on Home cards, the "Advertisement" card in Search, the ad card in Liked Songs, and the sponsored card in Now Playing. Find the flag behind each and either rewrite it or reject the pure ad endpoints (`ads/v3/ads`, `ad-logic/prefetch`, `sponsoredplaylist`).
+5. **Remaining upsell surfaces.** Shuffle-toggle upsell sheet, `premium-destination-badge`, `pendragon` in-app messages.
+6. **Audio ads and skip limits.** Needs long playback; deferred.
+7. **Release and E2E.** `npm run release`, an install URL in the root README, and `agent-device` replay scripts in `spotify/e2e/`.

@@ -1,0 +1,11 @@
+#!name=Spotify Capture (Research)
+#!desc=Pass-through capture of Spotify HTTP traffic to __CAPTURE_ORIGIN__. Disable Spotify Enhance (Dev) while this is on.
+
+[Script]
+spotify.capture.request = type=http-request,pattern=^https:\/\/[^\/]+\.spotify\.com(:\d+)?\/,requires-body=1,binary-body-mode=1,max-size=0,script-path=__CAPTURE_ORIGIN__/capture/request.js
+spotify.capture.response = type=http-response,pattern=^https:\/\/[^\/]+\.spotify\.com(:\d+)?\/,requires-body=1,binary-body-mode=1,max-size=0,script-path=__CAPTURE_ORIGIN__/capture/response.js
+
+[MITM]
+# Surge does not decrypt login, the dealer WebSocket or the access point, so sign-in and Connect keep working.
+# Exclusions only win when they come before a matching wildcard, so this list is inserted at the front.
+hostname = %INSERT% -login5.spotify.com, -accounts.spotify.com, -*dealer*.spotify.com, -ap.spotify.com, -ap-*.spotify.com, -*-ap.spotify.com, -*.ap.spotify.com, *.spotify.com

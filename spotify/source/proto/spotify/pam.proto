@@ -1,0 +1,27 @@
+// Plan views from pam-view-service, recovered from free-account captures (December 2026).
+// Only the fields the module rewrites or keeps are declared; the rest survive as unknown fields.
+syntax = "proto3";
+
+package spotify;
+
+// GET /pam-view-service/v1/GetPremiumPlanRow, plain protobuf.
+message PremiumPlanRow {
+  optional string plan_name = 3;
+  optional string plan_color = 4;
+  PlanRowAction action = 12;
+  // 1 on a free account. Its meaning for paid plans is unknown, so the module leaves it alone.
+  optional int32 plan_kind = 16;
+  optional string plan_title = 18;
+}
+
+message PlanRowAction {
+  optional string label = 1;
+}
+
+// POST /pam-view-service/spotify.pam.v2.PamViewService/GetYourPremiumBadge, served as application/grpc.
+message YourPremiumBadge {
+  optional string plan_name = 1;
+  // 1 on a free account, like PremiumPlanRow.plan_kind.
+  optional int32 plan_kind = 2;
+  optional string plan_color = 3;
+}

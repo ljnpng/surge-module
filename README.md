@@ -20,3 +20,11 @@ Song/video switching and downloads in YouTube Music are server-side Premium feat
 - `youtube/source/`: TypeScript source, differential tests and the real-device dev loop. See its README.
 - `youtube/e2e/`: `agent-device` replay scripts for the physical iPhone.
 - `youtube/Script/`, `youtube/deobfuscated/`, `youtube/YouTube.Enhance.sgmodule`: the upstream module and scripts kept for comparison.
+
+## Spotify Enhance
+
+Work in progress, not released yet. It rewrites the account attributes the current Spotify iOS app loads from `nebula/v1/configuration/attributes`, which removes the Premium tab and allows playing a chosen track on a free account. The app2smile module it started from hooks endpoints the current app no longer calls.
+
+- `spotify/source/`: TypeScript source, tests, the real-device dev loop and the research capture tools. See its README.
+- `spotify/research/`: the research plan and the endpoint notes.
+- `spotify/upstream/`: the app2smile module and scripts it started from.
